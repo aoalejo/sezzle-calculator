@@ -94,8 +94,9 @@ The reasoning, with the alternatives rejected, is in [`docs/DECISIONS.md`](docs/
 - **Exact rationals (`math/big.Rat`) and one rounding at the end.** A terminating decimal is
   returned in full; a non-terminating one with 10 significant digits. Operands arrive as JSON
   numbers read from the raw text; results leave as strings so JavaScript never rounds them.
-- **Bounded work.** Body ≤ 16 KB, depth ≤ 64, every intermediate value within 10^±100, and powers
-  estimated before computing, so no request inside the limits takes noticeable CPU or memory.
+- **Bounded work.** Body ≤ 16 KB, depth ≤ 64, every intermediate value within 10^±100, powers
+  estimated before computing, and any value over 4096 bits rounded to 256 bits (then the result is
+  approximate), so no request inside the limits takes noticeable CPU or memory.
 - **Strict decoding.** A token-by-token JSON walk rejects unknown, duplicated or wrongly cased
   fields, `null`, strings as numbers and trailing data, with a code per problem.
 - **A keypad, not a form,** with a pure reducer and table tests for every transition
@@ -140,7 +141,11 @@ frontend 284 tests, 100 % lines and 97.4 % branches. Full report: [`docs/COVERAG
 - Snapping float noise after roots to zero.
 - Accessibility polish: `role="alert"` for errors and a live region for the expression, without
   making screen readers announce the same text twice.
-- `√` after a result applying to that result (today it starts a new expression).
+- Evaluating automatically a few seconds after the user stops typing, with the spinner, so the
+  result line never sits at `0`.
+- Exact cube and higher roots of large perfect powers (today only square roots are exact for them),
+  an operation name on the out-of-range error from the final rounding, and a JSON 404 for unknown
+  non-API paths when the UI is served from Go.
 - Parentheses.
 
 ## Project structure

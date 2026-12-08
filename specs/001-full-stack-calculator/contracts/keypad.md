@@ -91,7 +91,8 @@ Precedence climbing over the tokens:
 | 1 | `+` `−` | left |
 | 2 | `×` `÷` | left |
 
-A negative number is one token, so `3 × -2` is `multiply(3, -2)`. Examples:
+A negative number is one token, so `3 × -2` is `multiply(3, -2)`, and `− 2 ^ 2` is `power(-2, 2)` = `4`:
+the `−` belongs to the typed number, as the display shows (`-2 ^ 2`). Examples:
 
 | Keys | Expression |
 |---|---|
@@ -130,9 +131,10 @@ different versions).
 ## Optional operations (P4)
 
 `^` and `% of` behave like the other operators. `√` is a prefix: accepted with no tokens, after an
-operator or after another `√`, ignored after a number; `−` after it starts a negative number; any
+operator or after another `√`; after a number it applies to that number (`1 6 √` becomes `√16`, and
+the number stays open); `−` after it starts a negative number; any
 other operator after it is ignored; it counts toward the 32-operator cap; backspace drops it; `=`
-after it shows "Complete the expression"; in `result` it starts a new expression. Grouping: level 2
+after it shows "Complete the expression"; in `result` it applies to the result (`√` then the result). Grouping: level 2
 gains `% of`; level 3 holds `^` and `ˣ√`, grouping from the right; `√` builds `root(2, x)` and binds
 to the next number or `√`. Messages: `NO_REAL_RESULT` → "No real result", `INVALID_ROOT_DEGREE` →
 "Root degree must be a whole number of 2 or more".
