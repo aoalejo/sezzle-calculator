@@ -92,10 +92,12 @@
   }
 }
 
+/* A braille cell fills the whole em box: at 0.7em it is as tall as a digit, and its own width
+   (not 1ch) keeps the line from overflowing. */
 .spinner {
   display: inline-block;
-  width: 1ch;
-  text-align: center;
+  font-size: 0.7em;
+  line-height: 1;
 }
 
 .visually-hidden {
