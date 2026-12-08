@@ -107,3 +107,117 @@ Review, at minimum:
 
 Output: a numbered list of warnings, most severe first. For each: severity (blocker / high / medium / low), location (file:line where possible), the problem, a concrete failure scenario (with the checked output if you ran something), and a suggested fix. End with the 3 changes you would insist on before tasks are executed. Be specific and skeptical; no praise padding. Keep it under 800 words.
 ```
+
+## 6. Foundation, backend tasks T003–T005 (Haiku agent in a worktree, prompt #21)
+
+````text
+You are implementing three small backend tasks of a Go project, test first, with one commit per task. Work only in your current working directory (a git worktree of the repo, on its own branch). Do not push, do not open PRs, do not edit any file outside the ones listed below, and do not edit `specs/` or `docs/`.
+
+Context: a calculator API in Go (module `github.com/aoalejo/sezzle-calculator/backend`, in `backend/`; `go.mod` declares `go 1.22`, so use no standard-library API newer than Go 1.22). Read these first: `specs/001-full-stack-calculator/tasks.md` (tasks T003, T004, T005), `specs/001-full-stack-calculator/data-model.md`, `specs/001-full-stack-calculator/research.md` (section R2), `specs/001-full-stack-calculator/contracts/http-api.md` (error catalog), and `CLAUDE.md`.
+
+Task T003 — `backend/internal/calc/expr.go` and `backend/internal/calc/errors.go` (package `calc`):
+- `type Expr interface{ isExpr() }`; `type Number struct{ Value *big.Rat }`; `type Operation struct{ Op Op; A, B Expr }`; both implement `isExpr()`.
+- `type Op string` with constants `Add = "add"`, `Subtract = "subtract"`, `Multiply = "multiply"`, `Divide = "divide"`, and `func ParseOp(s string) (Op, bool)` (true only for those four names, exact case).
+- `type Kind int` with constants `InvalidNumber`, `NumberOutOfRange`, `DivisionByZero`, `ResultOutOfRange` (start at `iota + 1` so the zero value is not a valid kind).
+- `type Error struct{ Kind Kind; Op Op; Msg string }` with `func (e *Error) Error() string` returning `string(e.Op) + ": " + e.Msg` when `Op` is set, else `e.Msg`.
+- Do not compute expression depth anywhere in `calc`.
+- Tests: `backend/internal/calc/expr_test.go` (table test of `ParseOp` for the four names, `"Add"`, `"mod"`, `""`) and `backend/internal/calc/errors_test.go` (message with and without `Op`; `errors.As` finds a `*Error` wrapped with `fmt.Errorf("x: %w", err)`).
+
+Task T004 — `backend/internal/calc/number.go`:
+- `func ParseNumber(literal string) (*big.Rat, error)`: the literal must match the regexp `^-?(0|[1-9]\d*)(\.\d+)?$`; otherwise return `&Error{Kind: InvalidNumber, Msg: ...}` (mention "exponent" in the message when the literal contains `e` or `E`, otherwise say it is not a plain decimal number). Only then call `new(big.Rat).SetString(literal)`. If the value is not `InRange`, return `&Error{Kind: NumberOutOfRange, Msg: ...}`.
+- `func InRange(x *big.Rat) bool`: true for zero, or when 10^-100 ≤ |x| < 10^100. Precompute both bounds once as package-level `*big.Rat` values (build them with `big.Int.Exp`, not from strings with exponents).
+- Table tests in `backend/internal/calc/number_test.go`: `0`, `-0.25`, `12345.678` ok; `1e5`, `1E5`, `1/3`, `0x10`, `.5`, `5.`, `01` → `InvalidNumber`; `1` followed by 100 zeros (that is 10^100) → `NumberOutOfRange`; 100 nines (10^100 − 1) ok; `0.` followed by 99 zeros and a `1` (that is 10^-100) ok; `0.` followed by 100 zeros and a `1` (10^-101) → `NumberOutOfRange`; `0.000` ok and equal to zero. Build the long literals with `strings.Repeat` in the test. Check the error kind with `errors.As`.
+
+Task T005 — `backend/internal/httpapi/errors.go` (package `httpapi`):
+- `type apiError struct{ Status int; Code, Message string }`.
+- String constants for every code in the P1–P2 catalog of `contracts/http-api.md`: `INVALID_JSON`, `INVALID_EXPRESSION`, `UNKNOWN_OPERATION`, `INVALID_NUMBER`, `NUMBER_OUT_OF_RANGE`, `EXPRESSION_TOO_DEEP` (400); `DIVISION_BY_ZERO`, `RESULT_OUT_OF_RANGE` (422); `NOT_FOUND` (404); `METHOD_NOT_ALLOWED` (405); `BODY_TOO_LARGE` (413); `INTERNAL_ERROR` (500). Name them `CodeInvalidJSON`, `CodeInvalidExpression`, and so on.
+- `func statusFor(code string) int` (unknown codes → 500) and `func newError(code, message string) *apiError` that fills `Status` from `statusFor`.
+- `func writeJSON(w http.ResponseWriter, status int, v any)`: set `Content-Type: application/json; charset=utf-8`, write the status, then the bytes of `json.Marshal(v)` with no trailing newline.
+- `func writeError(w http.ResponseWriter, e *apiError)`: writes `{"error":{"code":"…","message":"…"}}` with `e.Status`.
+- Tests in `backend/internal/httpapi/errors_test.go` with `httptest.NewRecorder`: the status of every code, the exact JSON body of one error, the `Content-Type` header, and an unknown code mapping to 500.
+
+Rules:
+- Test first: write each task's test, run it and see it fail, then implement until it passes.
+- After each task, from `backend/`: `gofmt -l .` must print nothing, `go vet ./...` must pass, `go test ./...` must pass. Then commit only that task's files with a Conventional Commit message such as `feat(calc): add expression types and domain errors`, `feat(calc): parse and range-check plain decimal numbers`, `feat(httpapi): add the error catalog and JSON writers`. End each commit message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never use `--no-verify`.
+- Keep the code small and idiomatic, with doc comments on exported identifiers and no comments that only restate the code.
+
+When done, reply with: the branch name of your worktree, the three commit hashes and messages, the output of `go test ./...` and `go vet ./...`, and anything in the task text you had to guess.
+````
+
+## 7. Foundation, setup and frontend tasks T001, T002, T006 (Haiku agent in a worktree, prompt #21)
+
+````text
+You are implementing three small setup tasks of a React + TypeScript + Go project, with one commit per task. Work only in your current working directory (a git worktree of the repo, on its own branch). Do not push, do not open PRs, do not edit any file outside the ones listed below, and do not edit `specs/` or `docs/`.
+
+Read these first: `specs/001-full-stack-calculator/tasks.md` (tasks T001, T002, T006), `specs/001-full-stack-calculator/contracts/keypad.md` ("State"), `specs/001-full-stack-calculator/contracts/http-api.md` (error catalog), `specs/001-full-stack-calculator/data-model.md`, and `CLAUDE.md`. The frontend is in `frontend/` (React 19, TypeScript strict, Vite, Vitest). Run `npm ci` in `frontend/` first if `node_modules` is missing.
+
+Task T001 — `.github/workflows/ci.yml`:
+- Name `CI`; triggers: `pull_request`, and `push` to `main`.
+- Job `backend` on `ubuntu-latest`, `defaults.run.working-directory: backend`: `actions/checkout@v4`; `actions/setup-go@v5` with `go-version: '1.27.x'` and `cache-dependency-path: backend/go.sum` only if a `go.sum` exists (there is none today, so leave caching at its default); steps `test -z "$(gofmt -l .)"`, `go vet ./...`, `go test -coverprofile=coverage.out ./...`, `go tool cover -func=coverage.out`.
+- Job `frontend` on `ubuntu-latest`, `defaults.run.working-directory: frontend`: `actions/checkout@v4`; `actions/setup-node@v4` with `node-version: 22`, `cache: npm`, `cache-dependency-path: frontend/package-lock.json`; steps `npm ci`, `npm run lint`, `npm run coverage`, `npm run build`.
+- Check that the YAML parses (for example `ruby -ryaml -e 'YAML.load_file(".github/workflows/ci.yml")'` or `python3 -c` with any YAML parser you have; if none is available, review it carefully by eye).
+
+Task T002 — replace the Vite template with an empty shell:
+- `frontend/src/App.tsx` renders exactly `<main><h1>Calculator</h1></main>` (a default-exported function component `App`, no state, no CSS import).
+- Delete `frontend/src/App.css`, `frontend/src/assets/react.svg` (and the empty `assets/` folder) and `frontend/public/vite.svg`.
+- In `frontend/index.html`, remove the `<link rel="icon" … href="/vite.svg" />` line and set `<title>Calculator</title>`.
+- Leave `frontend/src/index.css`, `frontend/src/main.tsx` and `frontend/src/test/` as they are; `frontend/src/test/smoke.test.tsx` must keep passing.
+
+Task T006 — TypeScript types (no runtime logic beyond `initialState`):
+
+`frontend/src/api/types.ts`:
+```ts
+export type Op = 'add' | 'subtract' | 'multiply' | 'divide'
+export type NumberLiteral = { kind: 'number'; digits: string }
+export type Operation = { kind: 'op'; op: Op; a: Expression; b: Expression }
+export type Expression = NumberLiteral | Operation
+export type ErrorCode =
+  | 'INVALID_JSON' | 'INVALID_EXPRESSION' | 'UNKNOWN_OPERATION' | 'INVALID_NUMBER'
+  | 'NUMBER_OUT_OF_RANGE' | 'EXPRESSION_TOO_DEEP' | 'DIVISION_BY_ZERO' | 'RESULT_OUT_OF_RANGE'
+  | 'NOT_FOUND' | 'METHOD_NOT_ALLOWED' | 'BODY_TOO_LARGE' | 'INTERNAL_ERROR'
+export type CalcOutcome =
+  | { kind: 'ok'; result: string }
+  | { kind: 'error'; code: string; message: string }
+  | { kind: 'unavailable' }
+```
+(`code` is a `string`, not `ErrorCode`, because a server may send a code this client does not know.)
+
+`frontend/src/calculator/tokens.ts`:
+```ts
+import type { CalcOutcome, Op } from '../api/types'
+export type NumberToken = { kind: 'number'; text: string; frozen: boolean }
+export type OperatorToken = { kind: 'operator'; op: Op }
+export type Token = NumberToken | OperatorToken
+export type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+export type Key =
+  | { type: 'digit'; digit: Digit }
+  | { type: 'point' }
+  | { type: 'sign' }
+  | { type: 'operator'; op: Op }
+  | { type: 'equals' }
+  | { type: 'clear' }
+  | { type: 'backspace' }
+export type Phase = 'editing' | 'pending' | 'result' | 'error'
+export type Failure = Exclude<CalcOutcome, { kind: 'ok' }>
+export type KeypadState = {
+  tokens: Token[]
+  phase: Phase
+  result: string | null
+  hint: string | null
+  failure: Failure | null
+  requestId: number
+}
+export type Action =
+  | { type: 'key'; key: Key }
+  | { type: 'response'; requestId: number; outcome: CalcOutcome }
+export const initialState: KeypadState = {
+  tokens: [], phase: 'editing', result: null, hint: null, failure: null, requestId: 0,
+}
+```
+Add a one-line doc comment above each exported type saying what it is. Respect the project's ESLint and `verbatimModuleSyntax`/`erasableSyntaxOnly` settings if `tsconfig.app.json` sets them (use `import type`).
+
+Rules:
+- After each task, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test` and `npm run build` must pass. Then commit only that task's files with a Conventional Commit message such as `ci: add backend and frontend checks`, `chore(frontend): replace the Vite template with an empty shell`, `feat(frontend): add API and keypad types`. End each commit message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never use `--no-verify`.
+
+When done, reply with: the branch name of your worktree, the three commit hashes and messages, the output of the four checks, and anything in the task text you had to guess.
+````

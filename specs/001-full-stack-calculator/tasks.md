@@ -52,7 +52,7 @@ handling or number validation (CLAUDE.md).
 
 ## Phase 1: Setup
 
-- [ ] T001 [P] **foundation** · Add the CI workflow in `.github/workflows/ci.yml`
+- [X] T001 [P] **foundation** · Add the CI workflow in `.github/workflows/ci.yml`
   - Use case: every PR shows a green or red check (research R9).
   - On `pull_request` and pushes to `main`. Job `backend` (working directory `backend`):
     `actions/setup-go` with `go-version: '1.27.x'`; `test -z "$(gofmt -l .)"`; `go vet ./...`;
@@ -61,7 +61,7 @@ handling or number validation (CLAUDE.md).
     `frontend/package-lock.json`; `npm ci`; `npm run lint`; `npm run coverage`; `npm run build`.
   - Done when: the workflow runs green on PR 2.
   - Size: S.
-- [ ] T002 [P] **foundation** · Replace the Vite template with an empty shell in `frontend/src/App.tsx`
+- [X] T002 [P] **foundation** · Replace the Vite template with an empty shell in `frontend/src/App.tsx`
   - Remove the counter, logos and template styles (`frontend/src/App.css`,
     `frontend/src/assets/react.svg`, the `vite.svg` link in `frontend/index.html`); `App` renders
     `<main><h1>Calculator</h1></main>`; `<title>Calculator</title>`; keep
@@ -75,7 +75,7 @@ handling or number validation (CLAUDE.md).
 
 **Purpose**: every type and code that two tracks share. Nothing here computes.
 
-- [ ] T003 [P] **foundation** · Define expression types and domain errors in `backend/internal/calc/expr.go` and `backend/internal/calc/errors.go`
+- [X] T003 [P] **foundation** · Define expression types and domain errors in `backend/internal/calc/expr.go` and `backend/internal/calc/errors.go`
   - `type Expr interface{ isExpr() }`, `Number{Value *big.Rat}`, `Operation{Op Op; A, B Expr}`,
     `type Op string` with `Add`, `Subtract`, `Multiply`, `Divide` and `ParseOp(string) (Op, bool)`
     (data-model.md `Operation.op`). Depth is not computed in `calc`: the decoder owns it (T028).
@@ -87,7 +87,7 @@ handling or number validation (CLAUDE.md).
     an unknown one; messages with and without `Op`; `errors.As` on a wrapped `*Error`.
   - Done when: `go test ./internal/calc/` passes.
   - Size: S.
-- [ ] T004 **foundation** · Parse and range-check numbers in `backend/internal/calc/number.go`
+- [X] T004 **foundation** · Parse and range-check numbers in `backend/internal/calc/number.go`
   - `ParseNumber(literal string) (*big.Rat, error)` and `InRange(x *big.Rat) bool` per data-model.md
     `Number.value` and research R2: the literal must match `^-?(0|[1-9]\d*)(\.\d+)?$` (an exponent
     gives `InvalidNumber`) before `SetString`; zero or 10^-100 ≤ |x| < 10^100, else
@@ -98,14 +98,14 @@ handling or number validation (CLAUDE.md).
     (`NumberOutOfRange`), `0.000` (ok).
   - Done when: tests pass.
   - Size: S. Depends on T003.
-- [ ] T005 [P] **foundation** · Write the error catalog in `backend/internal/httpapi/errors.go`
+- [X] T005 [P] **foundation** · Write the error catalog in `backend/internal/httpapi/errors.go`
   - `type apiError struct{ Status int; Code, Message string }`, one constant per P1–P2 code in
     `contracts/http-api.md` (data-model.md `Calculation error.code`), `writeError(w, *apiError)` and
     `writeJSON(w, status, v)`, both setting `Content-Type: application/json; charset=utf-8`.
   - Tests in `backend/internal/httpapi/errors_test.go`: status per code, body shape, header.
   - Done when: tests pass.
   - Size: S.
-- [ ] T006 [P] **foundation** · Define the TypeScript types in `frontend/src/api/types.ts` and `frontend/src/calculator/tokens.ts`
+- [X] T006 [P] **foundation** · Define the TypeScript types in `frontend/src/api/types.ts` and `frontend/src/calculator/tokens.ts`
   - `types.ts`: `Expression` = `{kind:'number', digits}` | `{kind:'op', op, a, b}`; `Op`
     (`add`/`subtract`/`multiply`/`divide`); `ErrorCode` (the P1–P2 codes); `CalcOutcome` =
     `{kind:'ok', result}` | `{kind:'error', code, message}` | `{kind:'unavailable'}`
