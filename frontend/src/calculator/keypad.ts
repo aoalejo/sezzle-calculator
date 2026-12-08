@@ -42,6 +42,8 @@ function pressResult(state: KeypadState, result: string, key: Key): KeypadState 
       return pressEditing({ ...state, phase: 'editing', tokens: [], result: null, failure: null }, key)
     case 'operator':
       return continueWith(state, [numberToken(result, true), { kind: 'operator', op: key.op }])
+    case 'sqrt':
+      return continueWith(state, [{ kind: 'sqrt' }])
     case 'sign':
       return continueWith(state, [numberToken(toggleLeadingMinus(result), true)])
     case 'clear':
@@ -60,7 +62,7 @@ function continueWith(state: KeypadState, tokens: Token[]): KeypadState {
 function pressEquals(state: KeypadState): KeypadState {
   const last = lastToken(state.tokens)
   if (!last) return state
-  if (last.kind === 'operator' || isLoneMinus(last)) return withHint(state, HINT_INCOMPLETE)
+  if (last.kind !== 'number' || isLoneMinus(last)) return withHint(state, HINT_INCOMPLETE)
   return { ...state, phase: 'pending', result: null, failure: null, hint: null, requestId: state.requestId + 1 }
 }
 
@@ -74,6 +76,8 @@ function pressEditing(state: KeypadState, key: Key): KeypadState {
       return toggleSign(state)
     case 'operator':
       return pressOperator(state, key.op)
+    case 'sqrt':
+      return pressSqrt(state)
     case 'equals':
       return pressEquals(state)
     case 'backspace':
@@ -124,11 +128,18 @@ function pressOperator(state: KeypadState, op: Op): KeypadState {
   return state
 }
 
+function pressSqrt(state: KeypadState): KeypadState {
+  const { tokens } = state
+  if (lastToken(tokens)?.kind === 'number') return state
+  if (countOperators(tokens) >= MAX_OPERATORS) return withHint(state, HINT_TOO_LONG)
+  return withTokens(state, [...tokens, { kind: 'sqrt' }])
+}
+
 function pressBackspace(state: KeypadState): KeypadState {
   const { tokens } = state
   const last = lastToken(tokens)
   if (!last) return state
-  if (last.kind === 'operator' || last.frozen) return withTokens(state, tokens.slice(0, -1))
+  if (last.kind !== 'number' || last.frozen) return withTokens(state, tokens.slice(0, -1))
   const text = last.text.slice(0, -1)
   return withTokens(state, text === '' ? tokens.slice(0, -1) : replaceLast(tokens, { ...last, text }))
 }
@@ -162,8 +173,9 @@ function isLoneMinus(token: Token | undefined): boolean {
   return token?.kind === 'number' && token.text === '-'
 }
 
+/** Operators and square-root prefixes both count toward the cap. */
 function countOperators(tokens: Token[]): number {
-  return tokens.filter((token) => token.kind === 'operator').length
+  return tokens.filter((token) => token.kind !== 'number').length
 }
 
 /** Digits of a number's text, not counting the sign or a lone leading 0 before the point. */

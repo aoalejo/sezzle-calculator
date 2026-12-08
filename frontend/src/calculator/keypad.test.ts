@@ -7,6 +7,7 @@ const press = (key: Key): Action => ({ type: 'key', key })
 const digit = (value: Digit): Key => ({ type: 'digit', digit: value })
 const operator = (op: Op): Key => ({ type: 'operator', op })
 const point: Key = { type: 'point' }
+const sqrt: Key = { type: 'sqrt' }
 const sign: Key = { type: 'sign' }
 const equals: Key = { type: 'equals' }
 const clear: Key = { type: 'clear' }
@@ -14,6 +15,7 @@ const backspace: Key = { type: 'backspace' }
 
 const num = (text: string, frozen = false): Token => ({ kind: 'number', text, frozen })
 const oper = (op: Op): Token => ({ kind: 'operator', op })
+const root: Token = { kind: 'sqrt' }
 
 const stateOf = (fields: Partial<KeypadState>): KeypadState => ({ ...initialState, ...fields })
 
@@ -86,6 +88,8 @@ const resultRows: Row[] = [
   { name: 'result: an operator continues from the frozen result', start: resultStart, action: press(operator('add')), expected: { phase: 'editing', tokens: [num('3', true), oper('add')], result: null } },
   { name: 'result: subtract is an operator, not a sign', start: resultStart, action: press(operator('subtract')), expected: { phase: 'editing', tokens: [num('3', true), oper('subtract')], result: null } },
   { name: 'result: sign negates the frozen result', start: resultStart, action: press(sign), expected: { phase: 'editing', tokens: [num('-3', true)], result: null } },
+  { name: 'result: sqrt starts a new expression with sqrt', start: resultStart, action: press(sqrt), expected: { phase: 'editing', tokens: [root], result: null } },
+  { name: 'result: a new operator continues from the frozen result', start: resultStart, action: press(operator('power')), expected: { phase: 'editing', tokens: [num('3', true), oper('power')], result: null } },
   { name: 'result: backspace is ignored', start: resultStart, action: press(backspace), expected: {} },
   { name: 'result: equals is ignored', start: resultStart, action: press(equals), expected: {} },
   { name: 'result: sign on a zero result gives a frozen -0', start: { ...resultStart, result: '0' }, action: press(sign), expected: { phase: 'editing', tokens: [num('-0', true)], result: null } },
@@ -99,6 +103,7 @@ const errorRows: Row[] = [
   { name: 'error: equals sends the kept tokens again', start: errorStart, action: press(equals), expected: { phase: 'pending', failure: null, requestId: 2 } },
   { name: 'error: backspace edits the kept tokens', start: errorStart, action: press(backspace), expected: { phase: 'editing', tokens: [num('1'), oper('add')], failure: null } },
   { name: 'error: an ignored key still clears the message', start: { phase: 'error', tokens: [num('3', true)], failure: divisionByZero, requestId: 1 }, action: press(digit('4')), expected: { phase: 'editing', failure: null } },
+  { name: 'error: sqrt edits the kept tokens', start: { ...errorStart, tokens: [num('1'), oper('add')] }, action: press(sqrt), expected: { phase: 'editing', tokens: [num('1'), oper('add'), root], failure: null } },
   { name: 'error: clear starts over', start: errorStart, action: press(clear), expected: { phase: 'editing', tokens: [], failure: null, requestId: 2 } },
   { name: 'error: a response is ignored', start: errorStart, action: answer(1, ok('3')), expected: {} },
 ]
@@ -166,6 +171,36 @@ const editingRows: Row[] = [
   { name: 'backspace drops a frozen number whole', start: { tokens: [num('3', true)] }, action: press(backspace), expected: { tokens: [] } },
   { name: 'backspace drops a trailing operator', start: { tokens: [num('1'), oper('add')] }, action: press(backspace), expected: { tokens: [num('1')] } },
   { name: 'backspace on an empty expression is ignored', start: {}, action: press(backspace), expected: {} },
+
+  // square-root prefix
+  { name: 'sqrt on an empty expression is pushed', start: {}, action: press(sqrt), expected: { tokens: [root] } },
+  { name: 'sqrt after an operator is pushed', start: { tokens: [num('2'), oper('multiply')] }, action: press(sqrt), expected: { tokens: [num('2'), oper('multiply'), root] } },
+  { name: 'sqrt after sqrt is pushed', start: { tokens: [root] }, action: press(sqrt), expected: { tokens: [root, root] } },
+  { name: 'sqrt after a number is ignored', start: { tokens: [num('2')] }, action: press(sqrt), expected: {} },
+  { name: 'sqrt after a lone minus is ignored', start: { tokens: [num('-')] }, action: press(sqrt), expected: {} },
+  { name: 'sqrt after a frozen number is ignored', start: { tokens: [num('2', true)] }, action: press(sqrt), expected: {} },
+  { name: 'sqrt counts toward the cap and hints at the 33rd', start: { tokens: Array.from({ length: MAX_OPERATORS }, () => root) }, action: press(sqrt), expected: { hint: HINT_TOO_LONG } },
+  { name: 'sqrt and operators share the cap', start: { tokens: [num('1'), oper('add'), ...Array.from({ length: MAX_OPERATORS - 1 }, () => root)] }, action: press(sqrt), expected: { hint: HINT_TOO_LONG } },
+  { name: 'an operator counts sqrt tokens toward the cap', start: { tokens: [...Array.from({ length: MAX_OPERATORS }, () => root), num('4')] }, action: press(operator('add')), expected: { hint: HINT_TOO_LONG } },
+  { name: 'sqrt is pushed one below the cap', start: { tokens: Array.from({ length: MAX_OPERATORS - 1 }, () => root) }, action: press(sqrt), expected: { tokens: Array.from({ length: MAX_OPERATORS }, () => root) } },
+  { name: 'subtract after sqrt starts a negative number', start: { tokens: [root] }, action: press(operator('subtract')), expected: { tokens: [root, num('-')] } },
+  { name: 'add after sqrt is ignored', start: { tokens: [root] }, action: press(operator('add')), expected: {} },
+  { name: 'power after sqrt is ignored', start: { tokens: [root] }, action: press(operator('power')), expected: {} },
+  { name: 'a digit after sqrt starts a number', start: { tokens: [root] }, action: press(digit('9')), expected: { tokens: [root, num('9')] } },
+  { name: 'point after sqrt starts 0.', start: { tokens: [root] }, action: press(point), expected: { tokens: [root, num('0.')] } },
+  { name: 'sign after sqrt is ignored', start: { tokens: [root] }, action: press(sign), expected: {} },
+  { name: 'backspace drops a trailing sqrt', start: { tokens: [num('2'), oper('multiply'), root] }, action: press(backspace), expected: { tokens: [num('2'), oper('multiply')] } },
+  { name: 'equals after sqrt asks for the rest', start: { tokens: [root] }, action: press(equals), expected: { hint: HINT_INCOMPLETE } },
+  { name: 'equals after sqrt and a number sends', start: { tokens: [root, num('16')] }, action: press(equals), expected: { phase: 'pending', requestId: 1 } },
+  { name: 'an accepted sqrt clears the hint', start: { hint: HINT_INCOMPLETE }, action: press(sqrt), expected: { tokens: [root], hint: null } },
+
+  // optional operators
+  { name: 'power pushes after a number', start: { tokens: [num('2')] }, action: press(operator('power')), expected: { tokens: [num('2'), oper('power')] } },
+  { name: 'root pushes after a number', start: { tokens: [num('3')] }, action: press(operator('root')), expected: { tokens: [num('3'), oper('root')] } },
+  { name: 'percentage pushes after a number', start: { tokens: [num('15')] }, action: press(operator('percentage')), expected: { tokens: [num('15'), oper('percentage')] } },
+  { name: 'power replaces an operator', start: { tokens: [num('2'), oper('add')] }, action: press(operator('power')), expected: { tokens: [num('2'), oper('power')] } },
+  { name: 'percentage on an empty expression is ignored', start: {}, action: press(operator('percentage')), expected: {} },
+  { name: 'root after a lone minus is ignored', start: { tokens: [num('-')] }, action: press(operator('root')), expected: {} },
 
   // clear and hints
   { name: 'clear returns to the initial state and bumps requestId', start: { tokens: [num('12'), oper('add')], hint: HINT_TOO_LONG, requestId: 4 }, action: press(clear), expected: { tokens: [], hint: null, requestId: 5 } },

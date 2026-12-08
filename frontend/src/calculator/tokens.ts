@@ -6,8 +6,11 @@ export type NumberToken = { kind: 'number'; text: string; frozen: boolean }
 /** An operator between two numbers. */
 export type OperatorToken = { kind: 'operator'; op: Op }
 
+/** The square-root prefix: it applies to the operand that follows it. */
+export type SqrtToken = { kind: 'sqrt' }
+
 /** One element of the expression shown on the display. */
-export type Token = NumberToken | OperatorToken
+export type Token = NumberToken | OperatorToken | SqrtToken
 
 /** A decimal digit key. */
 export type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
@@ -18,6 +21,7 @@ export type Key =
   | { type: 'point' }
   | { type: 'sign' }
   | { type: 'operator'; op: Op }
+  | { type: 'sqrt' }
   | { type: 'equals' }
   | { type: 'clear' }
   | { type: 'backspace' }
