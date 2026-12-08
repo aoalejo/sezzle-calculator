@@ -39,7 +39,7 @@ Grill skills come from [mattpocock/skills](https://github.com/mattpocock/skills)
 - A Sonnet agent reviews each PR. **Alejo reviews every PR that touches the API contract, error handling or number validation.** Record who reviewed each PR (Alejo, Sonnet, or both) in `docs/AI_USAGE.md` at the moment it is merged, so the docs never contradict each other.
 - Small iterations: each PR under 400 changed lines (excluding lockfiles and generated coverage).
 - Branches and PRs: one PR per **track** as listed in `specs/001-full-stack-calculator/tasks.md` ("Tracks, pull requests and waves"): the docs PR, `feat/foundation` (every shared type), then parallel tracks in disjoint files (`feat/api-calc`, `feat/api-skeleton`, `feat/api-decoder`, `feat/ui-client`, `feat/ui-keypad`, `feat/ui-expression`, `feat/ui-shell`), then `feat/api-calculate` and `feat/ui-calculator`, then `docs/readme-and-coverage`. Each is cut from `main` and merged back into it; one commit per task; one agent per track. Spec Kit tracks the active feature in `.specify/feature.json` (local, git-ignored), so branch names are free.
-- Scope of this delivery: P1 and P2. Docker (P3) and the optional operations (P4) are "Next steps" (Q47); do not build them.
+- Scope of this delivery: P1 and P2 first; Docker (P3) and the optional operations (P4) were deferred (Q47) and then built once P1/P2 were merged, at the author's request (prompt #27), in tracks `feat/p3-docker`, `feat/p4-api` and `feat/p4-ui`.
 
 ## Timebox and scope
 
@@ -80,13 +80,13 @@ Frontend (from `frontend/`):
 - `npm run dev` (Vite on 5173; `/api` is proxied to the Go server on 8080)
 - `npm test` · `npm run coverage` · `npm run lint` · `npm run build`
 
-Optional, after the required scope: `Dockerfile`(s) and `docker-compose.yml` so `docker compose up` serves both.
+Docker (P3): a root `Dockerfile` and `docker-compose.yml`; `docker compose up --build` serves the UI and the API on port 8080 (`STATIC_DIR` makes the Go server serve `frontend/dist`).
 
 ## Design (settled in the spec grill)
 
 Source of truth: `specs/001-full-stack-calculator/spec.md`, `docs/DECISIONS.md` and `docs/adr/`. Summary:
 
-- **API:** `POST /api/v1/calculate` receiving `{"expression": E}`, where `E` is a JSON number in plain notation or `{"op": "...", "a": E, "b": E}`; returns `{"result": "..."}` (a decimal string). Operations: `add`, `subtract`, `multiply`, `divide` (P4's `power`, `root`, `percentage` are Next steps). Fixed arity of two; read the body with a 16 384-byte limit (413), then `json.Valid`, then a strict token walk; validate the whole tree before evaluating; depth ≤ 64. Contract: `specs/001-full-stack-calculator/contracts/http-api.md`.
+- **API:** `POST /api/v1/calculate` receiving `{"expression": E}`, where `E` is a JSON number in plain notation or `{"op": "...", "a": E, "b": E}`; returns `{"result": "..."}` (a decimal string). Operations: `add`, `subtract`, `multiply`, `divide`, and P4's `power`, `root` (`a` is the degree, `b` the radicand) and `percentage` (`a × b / 100`). Fixed arity of two; read the body with a 16 384-byte limit (413), then `json.Valid`, then a strict token walk; validate the whole tree before evaluating; depth ≤ 64. Contract: `specs/001-full-stack-calculator/contracts/http-api.md`.
 - **Errors:** always `{"error": {"code": "...", "message": "..."}}`, including 404 and 405 (register routes without method patterns and check the method in the handler; Go's router answers those in plain text) and panics (recover middleware that re-panics `http.ErrAbortHandler`). 400 invalid request; 422 uncomputable calculation; 404 unknown path; 405 wrong method with `Allow`; 413 body too large; 500 generic.
 - **Numbers:** `math/big.Rat`, exact for `+ − × ÷`; parse operands from the raw JSON literal (never through `float64`) after checking the plain format (`Rat.SetString` also accepts `1e5`, `1/3`, `0x10`); check the divisor before `Quo` (it panics on zero); range 10^-100 ≤ |x| < 10^100 or zero at every step; one rounding at output (`Rat.FloatPrec` exact → `FloatString(n)` in full; otherwise 10 significant digits, halves away from zero, never fewer than the integer digits; a rounded 10^100 is out of range). See `docs/adr/0001-exact-rational-arithmetic.md`.
 - **Frontend:** calculator keypad (`0–9 . ± + − × ÷ = C ⌫`), also driven by the physical keyboard (Enter and Space on a focused button are left to the browser); `−` with no number open starts a negative number; standard precedence without parentheses; input modelled as tokens so `⌫` undoes a whole key; continue from the previous result without converting it to a JS number; two-line display; every key but `C` disabled while loading; 5 s fetch timeout; `requestId` so `C` makes late responses harmless; anything outside the contract shows "service unavailable"; every error code has its own text; errors in the display with `aria-live`; works at 375 px. Contract: `specs/001-full-stack-calculator/contracts/keypad.md`.

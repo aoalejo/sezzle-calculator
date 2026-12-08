@@ -37,6 +37,14 @@ describe('Display', () => {
     expect(screen.queryByText('11')).not.toBeInTheDocument()
   })
 
+  it('marks a message so it wraps instead of scrolling like a number', () => {
+    const { rerender } = render(<Display tokens={[num('5')]} result="11" message={null} pending={false} />)
+    expect(screen.getByRole('status')).not.toHaveClass('display-message')
+
+    rerender(<Display tokens={[num('5')]} result={null} message="Cannot divide by zero" pending={false} />)
+    expect(screen.getByRole('status')).toHaveClass('display-message')
+  })
+
   it('shows Calculating while pending', () => {
     render(<Display tokens={[num('1')]} result="11" message={null} pending />)
 

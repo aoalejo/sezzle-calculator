@@ -19,6 +19,11 @@ export default defineConfig({
       reporter: ['text', 'html'],
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/main.tsx', 'src/test/**', 'src/**/*.d.ts'],
+      thresholds: {
+        lines: 85,
+        'src/calculator/**': { lines: 90 },
+        'src/api/**': { lines: 90 },
+      },
     },
   },
 })

@@ -15,9 +15,13 @@ and P2; the P4 keys are under "Next steps" at the end.
 | equals | `=` | Enter, `=` |
 | clear | `C` | Escape, Delete |
 | backspace | `⌫` | Backspace |
+| power, percentage | `^`, `% of` | `^`, `%` |
+| root | `ˣ√` (degree first: `3 ˣ√ 8`) | none |
+| square root | `√` (prefix) | none |
 
 Every on-screen key is a `<button>` with an accessible name: "zero" to "nine", "decimal point",
-"toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace".
+"toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace", "square root",
+"root", "power", "percent of".
 
 The result line shows `0` until a calculation returns a result or a message, so it never empties while the user types (and it returns to `0` when a new expression starts after a
 result); typed keys appear on the expression line.
@@ -122,9 +126,12 @@ different versions).
 | any other code | Something went wrong. Try again. | No |
 | unreachable, timeout, response outside the contract | Service unavailable. Try again. | Yes |
 
-## Next steps (P4, not built now)
+## Optional operations (P4)
 
-Keys `^` and `% of` (physical `^`, `%`), `ˣ√` and the `√` prefix. Level 2 gains `% of`; level 3
-holds `^` and `ˣ√`, grouping from the right; `√` builds `root(2, x)` and binds to the next number or
-`√`. `√` tokens count toward the 32-operator cap. Messages for `NO_REAL_RESULT` ("No real result")
-and `INVALID_ROOT_DEGREE` ("Root degree must be a whole number of 2 or more").
+`^` and `% of` behave like the other operators. `√` is a prefix: accepted with no tokens, after an
+operator or after another `√`, ignored after a number; `−` after it starts a negative number; any
+other operator after it is ignored; it counts toward the 32-operator cap; backspace drops it; `=`
+after it shows "Complete the expression"; in `result` it starts a new expression. Grouping: level 2
+gains `% of`; level 3 holds `^` and `ˣ√`, grouping from the right; `√` builds `root(2, x)` and binds
+to the next number or `√`. Messages: `NO_REAL_RESULT` → "No real result", `INVALID_ROOT_DEGREE` →
+"Root degree must be a whole number of 2 or more".
