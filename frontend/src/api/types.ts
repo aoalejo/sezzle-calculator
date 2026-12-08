@@ -1,5 +1,5 @@
 /** An arithmetic operator the service accepts. */
-export type Op = 'add' | 'subtract' | 'multiply' | 'divide'
+export type Op = 'add' | 'subtract' | 'multiply' | 'divide' | 'power' | 'root' | 'percentage'
 
 /** A number leaf of an expression tree; `digits` is the decimal text sent to the service. */
 export type NumberLiteral = { kind: 'number'; digits: string }
@@ -20,6 +20,8 @@ export type ErrorCode =
   | 'EXPRESSION_TOO_DEEP'
   | 'DIVISION_BY_ZERO'
   | 'RESULT_OUT_OF_RANGE'
+  | 'NO_REAL_RESULT'
+  | 'INVALID_ROOT_DEGREE'
   | 'NOT_FOUND'
   | 'METHOD_NOT_ALLOWED'
   | 'BODY_TOO_LARGE'

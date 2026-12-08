@@ -19,6 +19,8 @@ const KEYBOARD = new Map<string, Key>([
   ['x', { type: 'operator', op: 'multiply' }],
   ['X', { type: 'operator', op: 'multiply' }],
   ['/', { type: 'operator', op: 'divide' }],
+  ['^', { type: 'operator', op: 'power' }],
+  ['%', { type: 'operator', op: 'percentage' }],
   ['Enter', { type: 'equals' }],
   ['=', { type: 'equals' }],
   ['Backspace', { type: 'backspace' }],

@@ -178,7 +178,7 @@ describe('Calculator with the physical keyboard', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 9; i++) {
       await user.tab()
     }
     expect(button('seven')).toHaveFocus()
@@ -186,6 +186,67 @@ describe('Calculator with the physical keyboard', () => {
 
     expect(expression()).toHaveTextContent(/^7$/)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('Calculator optional operations', () => {
+  it.each<[string, string[], string]>([
+    ['2 ^ 10 =', ['two', 'power', 'one', 'zero', 'equals'], '{"expression":{"op":"power","a":2,"b":10}}'],
+    ['√ 16 =', ['square root', 'one', 'six', 'equals'], '{"expression":{"op":"root","a":2,"b":16}}'],
+    ['3 ˣ√ 8 =', ['three', 'root', 'eight', 'equals'], '{"expression":{"op":"root","a":3,"b":8}}'],
+    ['15 % of 200 =', ['one', 'five', 'percent of', 'two', 'zero', 'zero', 'equals'], '{"expression":{"op":"percentage","a":15,"b":200}}'],
+  ])('sends %s as the matching tree', async (_name, keys, body) => {
+    fetchMock.mockResolvedValueOnce(json({ result: '30' }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, ...keys)
+
+    await expectStatus('30')
+    expect(sentBody()).toBe(body)
+  })
+
+  it('shows the square root attached to its operand', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'two', 'multiply', 'square root', 'one', 'six')
+
+    expect(screen.getByRole('group', { name: 'expression' }).textContent).toBe('2 × √16')
+  })
+
+  it('shows No real result for a 422 NO_REAL_RESULT', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'NO_REAL_RESULT', message: 'no real result' } }, 422),
+    )
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'square root', 'subtract', 'four', 'equals')
+
+    await expectStatus('No real result')
+  })
+
+  it('types 2^3 on the physical keyboard', async () => {
+    fetchMock.mockResolvedValueOnce(json({ result: '8' }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.keyboard('2^3{Enter}')
+
+    await expectStatus('8')
+    expect(sentBody()).toBe('{"expression":{"op":"power","a":2,"b":3}}')
+  })
+
+  it('maps % to percent of on the physical keyboard', async () => {
+    fetchMock.mockResolvedValueOnce(json({ result: '30' }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.keyboard('15%200{Enter}')
+
+    await expectStatus('30')
+    expect(sentBody()).toBe('{"expression":{"op":"percentage","a":15,"b":200}}')
   })
 })
 
