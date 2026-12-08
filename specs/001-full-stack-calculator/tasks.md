@@ -111,7 +111,7 @@ handling or number validation (CLAUDE.md).
     `{kind:'ok', result}` | `{kind:'error', code, message}` | `{kind:'unavailable'}`
     (data-model.md `Expression`, `Calculation error`).
   - `tokens.ts`: `Token` (number with `text` and `frozen`, operator with `op`), `Key`, `Phase`,
-    `KeypadState` (`tokens`, `phase`, `result`, `message`, `requestId`), `Action`
+    `KeypadState` (`tokens`, `phase`, `result`, `hint`, `failure`, `requestId`), `Action`
     (`{type:'key', key}` | `{type:'response', requestId, outcome}`), `initialState`, per
     `contracts/keypad.md` "State".
   - Done when: `npx tsc -b` passes.

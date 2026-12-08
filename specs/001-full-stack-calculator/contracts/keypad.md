@@ -30,7 +30,10 @@ Tab is activated by the browser and never also triggers `=`.
   (it can be negated or deleted, not edited). An **operator token** holds `add`, `subtract`,
   `multiply` or `divide`.
 - `phase`: `editing`, `pending`, `result` or `error`.
-- `result` (in `result`), `message` (an error or a hint), and `requestId` (a counter).
+- `result` (in `result`); `hint`, a local message ("Complete the expression", "Expression too long");
+  `failure`, the error or unavailable outcome of the last request; and `requestId` (a counter). The
+  reducer stores the failure as data; the component turns it into text with `messageFor`, so the
+  keypad logic and the messages live in separate files and tracks.
 
 ## Transitions
 
