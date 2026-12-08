@@ -45,7 +45,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | [#11](https://github.com/aoalejo/sezzle-calculator/pull/11) | ui-calculator: composition, keyboard, styles | Sonnet (approve with nits; long lines scrolled to the end, keyboard hardened) and Alejo (merged 05:16) |
 | [#12](https://github.com/aoalejo/sezzle-calculator/pull/12) | Display: `0` until `=`, reserved heights, braille spinner (author's requests) | Sonnet (approve with nits; test added) and Alejo (merged 05:34) |
 | [#13](https://github.com/aoalejo/sezzle-calculator/pull/13) | P3: static files from Go, Dockerfile, compose | Sonnet (approve with nits; JSON 405 on static paths added) and Alejo (merged 05:34) |
-| [#14](https://github.com/aoalejo/sezzle-calculator/pull/14) | P4 frontend: keys, prefix `√`, grouping | Sonnet (approve with nits; conflict with #12 resolved, expression helper extracted) and Alejo |
+| [#14](https://github.com/aoalejo/sezzle-calculator/pull/14) | P4 frontend: keys, prefix `√`, grouping | Sonnet (approve with nits; conflict with #12 resolved, expression helper extracted) and Alejo (merged 05:37) |
 | [#15](https://github.com/aoalejo/sezzle-calculator/pull/15) | P4 backend: power, root, percentage with bounded work | Sonnet (approve with nits; long perfect squares made exact) and Alejo (merged 05:35) |
 
 ## What I verified by hand
@@ -69,7 +69,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | The P3 track served `POST /` and `DELETE /index.html` from the file server with 200 | Sonnet review of PR #13 | Other methods on static paths get a JSON 405 |
 | The P4 backend track printed `√(1234567890123456789²)` as an approximate `1234567890000000000`, because perfect roots were only detected within 15 digits | Sonnet review of PR #15 | Square roots of perfect squares found with `big.Int.Sqrt` |
 | `docs/AI_USAGE.md` described the starting point as "tooling only", but the template also had an assignment-specific `CLAUDE.md` and a constitution draft | Adversarial assignment review agent | Wording corrected |
-| Research R3 claimed "no request can make the server do unbounded work"; exact powers of 99-digit bases took over 25 s inside a 1.4 KB body | Adversarial staff-engineer plan review (measured) | P4 moved to Next steps; the finding is recorded in research R3 for when it is built |
+| Research R3 claimed "no request can make the server do unbounded work"; exact powers of 99-digit bases took over 25 s inside a 1.4 KB body | Adversarial staff-engineer plan review (measured) | P4 deferred; when it was built (PR #15), every power's size is estimated before computing and exact powers are capped (exponent ≤ 1000 within 4096 bits) |
 | The planned streaming decoder made the error depend on token order (a 20 KB body could get 400 instead of 413) | Adversarial staff-engineer plan review (measured) | Read with a limit, then `json.Valid`, then the walk (research R1) |
 | The contract's `curl` examples used `-s` while promising status codes, and inline `#` comments that break on macOS zsh | Adversarial plan review against the assignment | Examples print the status with `-w` and list expected output in a table |
 | The keypad plan let Enter on a focused button both click it and send `=`, and gave no way to type a negative number on a physical keyboard | Both plan reviews | Enter/Space left to the browser on buttons; `−` starts a negative number (Q49) |

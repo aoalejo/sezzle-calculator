@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-08
 
-**Status**: Planned. Decisions settled with the author in `/grill-with-docs` rounds after two
-adversarial reviews of the spec and two of the plan. This delivery builds P1 and P2; P3 and P4 are
-"Next steps" (Q47).
+**Status**: Implemented. Decisions settled with the author in `/grill-with-docs` rounds after two
+adversarial reviews of the spec and two of the plan. P1 and P2 were built first; P3 and P4 were
+deferred (Q47) and then built once P1 and P2 were merged (see `docs/DECISIONS.md`).
 
 **Input**: User description: "Full-stack calculator from the Sezzle assignment: a React + TypeScript
 frontend that calls a Go REST API for every operation. P1 basic operations end to end, P2 validation
@@ -170,7 +170,7 @@ send the same expressions to the service; check `2 ˣ√ -4` is rejected.
   `0.9999999999`).
 - Results or intermediate results out of range: magnitude 10^100 or more, or not zero and below
   10^-100.
-- (P4, Next steps) After a root or a non-integer power, a cancellation can leave tiny noise
+- (P4) After a root or a non-integer power, a cancellation can leave tiny noise
   (`√2 × √2 − 2`), and exact powers must be bounded before computing (research R3).
 - `=` pressed on a lone number (`5 =` returns `5`) or on an incomplete expression.
 - An operator other than `−` pressed first, with no expression and no previous result, is ignored
@@ -264,11 +264,11 @@ codes and the examples go to the plan.
   scroll inside the display), every key MUST have an accessible name (for example "multiply"), and
   every key MUST be reachable and usable with Tab and Enter.
 
-**Packaging (P3, Next steps)**
+**Packaging (P3, built after P1 and P2)**
 
 - **FR-016**: A single documented command MUST start the frontend and the backend together.
 
-**Optional operations (P4, Next steps)**
+**Optional operations (P4, built after P1 and P2)**
 
 - **FR-017**: The service and the keypad MUST support:
   - `power` (`a ^ b`, grouping from the right): exact for whole exponents; any other exponent only
@@ -333,7 +333,7 @@ codes and the examples go to the plan.
 - Exact arithmetic uses the Go standard library's rational numbers (see
   `docs/adr/0001-exact-rational-arithmetic.md`).
 - Time budget of about 4 hours with a hard stop (constitution, principle I). The budget went to the
-  spec, plan and reviews, so Docker (P3) and the optional operations (P4) are "Next steps".
+  spec, plan and reviews, so Docker (P3) and the optional operations (P4) waited until P1 and P2 were merged.
 
 ## Out of Scope
 

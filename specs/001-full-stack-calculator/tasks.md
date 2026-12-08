@@ -7,8 +7,8 @@ description: "Task list for the full-stack calculator"
 **Input**: `specs/001-full-stack-calculator/` (spec.md, plan.md, research.md, data-model.md,
 contracts/http-api.md, contracts/keypad.md, quickstart.md)
 
-**Scope**: P1 (US1) and P2 (US2) only. P3 (Docker) and P4 (optional operations) are "Next steps"
-(author's decision Q47); their design stays in the spec and plan for later.
+**Scope**: P1 (US1) and P2 (US2). P3 (Docker) and P4 (optional operations) were deferred (author's
+decision Q47) and built afterwards outside this task list, in PRs #13–#15 (see "Next steps" below).
 
 **Tests**: required (constitution V). Write each task's tests first and see them fail, then
 implement. Every task ends with its tests green, `gofmt -l .` empty, `go vet ./...` clean,
@@ -321,7 +321,7 @@ success examples in `contracts/http-api.md`.
   - Size: S. Depends on T023.
 - [X] T027 [US1] **docs** · Verify P1 end to end in the browser
   - Start both previews (`.claude/launch.json`), run the quickstart P1 rows, check 375 px.
-  - Done when: every P1 row shows the expected value; a screenshot goes in PR 12.
+  - Done when: every P1 row shows the expected value (checked in the browser; see `docs/AI_USAGE.md`).
   - Size: S. Depends on T015, T026.
 
 **Checkpoint**: the calculator works end to end for `+ − × ÷` (MVP).
@@ -392,7 +392,7 @@ and the UI survives an unavailable service.
   - Size: S. Depends on T033.
 - [X] T035 [US2] **docs** · Verify P2 end to end in the browser
   - The quickstart P2 rows, including stopping the Go server.
-  - Done when: every row behaves as listed; screenshot in PR 12.
+  - Done when: every row behaves as listed (checked in the browser; see `docs/AI_USAGE.md`).
   - Size: S. Depends on T030, T034.
 
 **Checkpoint**: required scope is complete.
@@ -407,10 +407,10 @@ and the UI survives an unavailable service.
   - Size: S.
 - [X] T037 **docs** · Write the README in `README.md`
   - Setup, how to run each part, the `curl` examples from `contracts/http-api.md`, the mapping from
-    the assignment's operations to keys (optional ones listed under "Next steps"), design decisions
+    the assignment's operations to keys (the optional ones included), design decisions
     (links to `docs/DECISIONS.md` and the ADR), assumptions, known limitations (results reused at 10
     digits, no parentheses, large non-terminating results rounded like a 10-digit calculator),
-    "Next steps" (P3 Docker, P4 operations with the review findings, an "Ans" memory), AI usage
+    "Next steps" (an "Ans" memory, accessibility polish, parentheses), AI usage
     linking `PROMPTS.md`, `docs/AGENT_BRIEFS.md` and `docs/AI_USAGE.md`; no work-in-progress banner.
   - Done when: every command in it runs as written (SC-006, SC-008).
   - Size: M.
@@ -457,11 +457,12 @@ and the UI survives an unavailable service.
 
 ## Next steps (not in this task list)
 
-- **P3 Docker**: one multi-stage image where Go serves the built frontend (research R8). When built:
+- **P3 Docker** (built in PR #13): one multi-stage image where Go serves the built frontend (research R8). When built:
   register `/` for static files without a method pattern (a `GET /` pattern next to `/api/` panics),
   disable directory listings, pin the runtime image.
-- **P4 optional operations**: `^`, `√`, `ˣ√`, `% of` (spec US4, research R3). Before building, fix
+- **P4 optional operations** (built in PRs #14 and #15): `^`, `√`, `ˣ√`, `% of` (spec US4, research R3). Before building, fix
   what the plan review measured: bound each value's size (exact powers took over 25 s inside 16 KB),
   carry an "approximate" flag so float results never print as exact, estimate powers from the exact
   `a − 1` and the exponent's parity, count `√` toward the operator cap.
 - An "Ans" memory that keeps the full result for continued calculations.
+- Parentheses.
