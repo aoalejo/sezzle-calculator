@@ -54,7 +54,8 @@ to the service and receive `"11"`.
 8. **Given** a desktop browser, **When** the user types `2+3` and Enter on a physical keyboard,
    **Then** the result `5` is shown, exactly as with the on-screen keys.
 9. **Given** `=` was pressed, **When** the response has not arrived yet, **Then** the display shows
-   "Calculating…" and the keypad is disabled until the response arrives or the request times out.
+   "Calculating…" and every key but `C` is disabled until the response arrives or the request
+   times out; `C` cancels the calculation.
 10. **Given** the service is running, **When** an API consumer sends the expression for `2 + 3`,
     **Then** it receives a success response with the result `"5"`; a nested expression such as
     `1 + 2 × 5` returns `"11"`.
@@ -241,11 +242,11 @@ codes and the examples go to the plan.
   one digit); `±` toggles the sign of the number being typed.
 - **FR-012**: Errors MUST appear in the display, be announced by assistive technology, and keep the
   expression so the user can fix it.
-- **FR-013**: While a calculation is pending, the display MUST show "Calculating…" and the keypad
-  MUST be disabled; the request MUST time out after a few seconds.
+- **FR-013**: While a calculation is pending, the display MUST show "Calculating…" and every key but
+  `C` MUST be disabled; `C` cancels the calculation. The request MUST time out after 5 seconds.
 - **FR-014**: The interface MUST show "service unavailable" when the service is unreachable, times
-  out, or answers with anything outside the contract, and MUST show its own text for each known
-  error code.
+  out, or answers with anything outside the contract, and MUST show its own text for every
+  error code in the catalog.
 - **FR-015**: The interface MUST work at 375 px width without horizontal page scrolling (long numbers
   scroll inside the display), every key MUST have an accessible name (for example "multiply"), and
   every key MUST be reachable and usable with Tab and Enter.

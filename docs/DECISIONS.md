@@ -39,3 +39,8 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 - **Decision:** Docker (P3) comes before the optional operations (P4), and `go.mod` declares Go 1.22, the oldest version with method-aware routing.
 - **Constitution v1.1.0** (MINOR): principle I now orders Docker before the optional operations; the constraints name `math/big`, Go 1.22+ and documented rounding rules instead of `math`, Go 1.27 and floating-point behavior. Reason: the adversarial review and the switch to exact rationals.
 - **Rejected:** optional operations first (Docker is cheaper and spares reviewers a toolchain download).
+
+## Plan: decoding, Docker and CI
+
+- **Decision:** a strict token-by-token JSON decoder (rejects nested unknown fields, wrong case, duplicates, `null` and trailing data, which Go's struct decoding accepts); every error code has its own UI text; one multi-stage Docker image where Go serves the built frontend and the API on one origin (`docker compose up --build`); a GitHub Actions workflow runs format, vet, tests, lint and build on every PR. Details in `specs/001-full-stack-calculator/plan.md` and `research.md`.
+- **Rejected:** structs with `DisallowUnknownFields` (misses those cases); one generic UI message for unexpected codes (the author wants them told apart); two containers with nginx (more pieces for the same result).
