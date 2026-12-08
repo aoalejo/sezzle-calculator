@@ -1,28 +1,33 @@
-# Decimal numbers, sent as JSON strings
+# Exact rational arithmetic, numbers in as JSON numbers, results out as strings
 
-The calculator uses decimal arithmetic (`github.com/shopspring/decimal`) instead of `float64`, and
-every number travels as a JSON string (`"0.1"`), in requests and in results. With binary floating
-point, `0.1 + 0.2` returns `0.30000000000000004`; a calculator, and anything near money, should
-return `0.3`. Go's standard library has no decimal type, and of the Go decimal libraries
-shopspring/decimal is by far the most widely used. Numbers are strings because a JSON number is
-parsed as a binary double by JavaScript (and by Go's decoder when the target is a `float64`), which
-would bring the rounding back before the service sees the value.
+The service evaluates expressions with Go's `math/big.Rat` (exact fractions from the standard
+library) instead of `float64`, and rounds once, when it writes the result. With binary floating
+point, `0.1 + 0.2` is `0.30000000000000004` and `1 − 1 ÷ 3 × 3` is not `0`; with rationals both are
+exact, and a result is rounded only if it is not a terminating decimal of at most 20 significant
+digits, in which case it is shown with 10. Operands arrive as JSON numbers and are parsed from the
+request text, never through `float64`. Results leave as decimal strings, because JavaScript parses a
+JSON number as a binary double and would lose digits of a 20-digit result.
 
 ## Consequences
 
-- API consumers must quote numbers. Sending a JSON number returns a 400 with a message that says
-  so, and the README's `curl` examples show the quoted form.
-- The service accepts only plain decimal strings (optional minus sign, digits, optional fraction).
-  The library also parses exponents such as `"1e5"`, so the format is checked before parsing.
-- Precision is a rule of ours, not of the library: inexact steps keep 16 significant digits and a
-  result that went through any inexact step is rounded to 10, like a scientific calculator, so
-  `1 ÷ 3 × 3 = 1`. Exact results are returned in full. Magnitudes of 10^100 or more are rejected so
-  that a power or a long chain of multiplications cannot exhaust the server.
-- The library panics on division by zero, so the service checks the divisor before dividing.
+- The contract is asymmetric: `{"a": 0.1}` in, `{"result": "0.3"}` out. The README's `curl` examples
+  show both.
+- `big.Rat` parses more than plain decimals (`1e5`, `1/3`, `0x10`), so the service checks the
+  literal's format before parsing.
+- Rationals do not bound their own size, so the service does: magnitude between 10^-100 and 10^100
+  (or zero) at every step, depth 64, 16 KB bodies, and, for powers, an estimate of the result's
+  magnitude and size before computing.
+- `Quo` panics on a zero divisor, so the service checks the divisor first.
+- Roots and non-integer powers have no exact rational result; they are computed with `float64`
+  (about 16 significant digits, enough for the 10 that are shown) and treated as rounded results.
+- The frontend never converts a reused result to a JavaScript number; it writes the digits into the
+  request as they came.
 
 ## Considered options
 
 - `float64`: no dependency, but `0.1 + 0.2 ≠ 0.3`.
-- `math/big.Rat`: exact fractions from the standard library, but no roots, and it panics on
-  division by zero.
-- `cockroachdb/apd`: rigorous General Decimal Arithmetic contexts, but far less adoption.
+- `shopspring/decimal` (the most adopted decimal library for Go), with JSON strings both ways: chosen
+  first, then dropped after review. Its division and square root round to a number of decimal
+  places, not significant digits, so small results lose digits, and fixed-precision intermediate
+  steps leave noise such as `1 − 1 ÷ 3 × 3 = 0.0000000000000001`.
+- `cockroachdb/apd`: rigorous decimal contexts, but less adoption and the same intermediate rounding.

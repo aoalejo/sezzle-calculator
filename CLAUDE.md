@@ -22,7 +22,7 @@ After every user request in this repo, append a row to `PROMPTS.md` with the pro
 No feature code without spec, plan and tasks:
 
 1. `/speckit-constitution`: already written. Change it only if a principle changes (and log why in `docs/DECISIONS.md`).
-2. `/speckit-specify`: one feature, "full-stack calculator", from `challenge/ASSIGNMENT.md`. Prioritized stories: P1 basic operations end to end, P2 validation and errors, P3 optional operations, P4 Docker. Explicit **out of scope** section (history, keyboard-only expression parsing, auth, persistence).
+2. `/speckit-specify`: one feature, "full-stack calculator", from `challenge/ASSIGNMENT.md`. Prioritized stories: P1 basic operations end to end, P2 validation and errors, P3 Docker, P4 optional operations. Explicit **out of scope** section (history, keyboard-only expression parsing, auth, persistence).
 3. `/grill-with-docs` on the spec (replaces `/speckit-clarify`): short rounds, one numbered question per decision with the agent's recommendation. Alejo's answers go into the spec right away. Keep it to the decisions that matter (API shape, error contract, number handling, percentage semantics, UI shape); this is a 2–4 h assignment.
 4. `/speckit-plan`: API contract (endpoints, JSON shapes, error codes, HTTP statuses, examples), package layout, frontend component tree, test plan, coverage targets. Every architecture decision goes through `/grill-with-docs` before the plan is closed.
 5. `/speckit-tasks`: small tasks (≤ 30 min), ordered so the app works end to end as early as possible.
@@ -38,11 +38,11 @@ Grill skills come from [mattpocock/skills](https://github.com/mattpocock/skills)
 - Each task in `tasks.md` must be defined well enough for a Haiku agent to implement it without guessing: use case, verifiable success criterion, files touched, estimated size.
 - A Sonnet agent reviews each PR. **Alejo reviews every PR that touches the API contract, error handling or number validation.** Record who reviewed each PR (Alejo, Sonnet, or both) in `docs/AI_USAGE.md` at the moment it is merged, so the docs never contradict each other.
 - Small iterations: each PR under 400 changed lines (excluding lockfiles and generated coverage).
-- Branches and PRs: one PR for spec, plan and tasks (`docs/spec-full-stack-calculator`), then one PR per user story (`feat/p1-basic-operations`, `feat/p2-validation-errors`, `feat/p3-optional-operations`, `chore/p4-docker`), each cut from `main` and merged back into it. One commit per task inside each PR. If a story goes over 400 lines, split it into a backend PR and a frontend PR. Spec Kit tracks the active feature in `.specify/feature.json` (local, git-ignored), so branch names are free.
+- Branches and PRs: one PR for spec, plan and tasks (`docs/spec-full-stack-calculator`), then one PR per user story (`feat/p1-basic-operations`, `feat/p2-validation-errors`, `chore/p3-docker`, `feat/p4-optional-operations`), each cut from `main` and merged back into it. One commit per task inside each PR. If a story goes over 400 lines, split it into a backend PR and a frontend PR. Spec Kit tracks the active feature in `.specify/feature.json` (local, git-ignored), so branch names are free.
 
 ## Timebox and scope
 
-- **Hard stop when the required scope is done:** basic operations + validation + tests + README + PROMPTS. Then, in order, optional operations and Docker, only if they fit within the 4 h budget. Anything else goes to "Next steps" in the README, never to the code.
+- **Hard stop when the required scope is done:** basic operations + validation + tests + README + PROMPTS. Then, in order, Docker and optional operations, only if they fit within the 4 h budget. Anything else goes to "Next steps" in the README, never to the code.
 - Keep an honest timeline in `docs/AI_USAGE.md` (start/end of each stage, wall-clock time, how many agents ran in parallel). Count from the first spec work, not from the first commit.
 - No decision-log noise: `docs/DECISIONS.md` only records decisions a reviewer would ask about (API shape, error codes, float handling, percentage, tooling). Code comments must not reference decision IDs.
 - Before each merge, prune generated code: no duplicated guards, no unused types, no string keys re-parsed in several places.
@@ -79,16 +79,16 @@ Frontend (from `frontend/`):
 - `npm run dev` (Vite on 5173; `/api` is proxied to the Go server on 8080)
 - `npm test` · `npm run coverage` · `npm run lint` · `npm run build`
 
-Optional at the end: `Dockerfile`(s) and `docker-compose.yml` so `docker compose up` serves both.
+Optional, after the required scope: `Dockerfile`(s) and `docker-compose.yml` so `docker compose up` serves both.
 
 ## Design (settled in the spec grill)
 
 Source of truth: `specs/001-full-stack-calculator/spec.md`, `docs/DECISIONS.md` and `docs/adr/`. Summary:
 
-- **API:** one calculation endpoint (path fixed in the plan) receiving `{"expression": E}`, where `E` is a decimal string or `{"op": "...", "a": E, "b": E}`; returns `{"result": "..."}`. Operations: `add`, `subtract`, `multiply`, `divide`; P3 adds `power`, `root` (`ᵃ√b`) and `percentage` (`a % of b`). Fixed arity of two; strict about unknown fields and shapes at any depth; depth ≤ 64, body ≤ 16 KB.
-- **Errors:** always `{"error": {"code": "...", "message": "..."}}`. 400 invalid request; 422 uncomputable calculation; 405 wrong method; 413 body too large; 500 generic.
-- **Numbers:** `shopspring/decimal`, numbers as plain decimal strings (checked before parsing, since the library also accepts exponents); inexact steps with 16 significant digits, inexact results rounded to 10, exact results in full; |x| < 10^100. Check the divisor before dividing (the library panics on zero).
-- **Frontend:** calculator keypad (`0–9 . ± + − × ÷ = C ⌫`), standard precedence without parentheses, continue from the previous result, two-line display, keypad disabled while loading, errors in the display with `aria-live`, works at 375 px.
+- **API:** one calculation endpoint (path fixed in the plan) receiving `{"expression": E}`, where `E` is a JSON number in plain notation or `{"op": "...", "a": E, "b": E}`; returns `{"result": "..."}` (a decimal string). Operations: `add`, `subtract`, `multiply`, `divide`; P4 adds `power`, `root` (`ᵃ√b`, whole degree ≥ 2) and `percentage` (`a % of b`). Fixed arity of two; validate the whole tree before evaluating; strict about unknown, duplicated or wrongly cased fields and trailing data at any depth; depth ≤ 64, body ≤ 16 KB.
+- **Errors:** always `{"error": {"code": "...", "message": "..."}}`, including 404 and 405 (Go's router answers those in plain text, so handle them) and panics (recover middleware). 400 invalid request; 422 uncomputable calculation; 404 unknown path; 405 wrong method with `Allow`; 413 body too large; 500 generic.
+- **Numbers:** `math/big.Rat`, exact for `+ − × ÷` and `%`; parse operands from the raw JSON literal (never through `float64`) after checking the plain format (`Rat.SetString` also accepts `1e5`, `1/3`, `0x10`); check the divisor before `Quo` (it panics on zero); range 10^-100 ≤ |x| < 10^100 or zero at every step; one rounding at output (terminating with ≤ 20 significant digits → in full, otherwise 10 significant digits, halves away from zero). Roots and non-integer powers via `float64`; bound a power's work before computing. See `docs/adr/0001-exact-rational-arithmetic.md`.
+- **Frontend:** calculator keypad (`0–9 . ± + − × ÷ = C ⌫`, P4 adds `^ √ ˣ√ % of`), also driven by the physical keyboard; standard precedence without parentheses (`^` groups from the right); input modelled as tokens so `⌫` undoes a whole key; continue from the previous result without converting it to a JS number; two-line display; keypad disabled while loading, with a fetch timeout; anything outside the contract shows "service unavailable"; errors in the display with `aria-live`; works at 375 px.
 - **Testing:** Go table-driven tests for the evaluator and `httptest` for handlers; Vitest + Testing Library for the keypad (expression building, success, API error, loading). Mock `fetch` at the API-client boundary.
 
 ## Git

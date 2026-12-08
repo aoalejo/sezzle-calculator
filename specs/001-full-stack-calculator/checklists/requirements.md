@@ -31,9 +31,11 @@
 
 ## Notes
 
-- Second pass, after five `/grill-with-docs` rounds that replaced `/speckit-clarify`.
-- The spec includes an "API contract" subsection with the expression shape and one example. It is
-  there on purpose: the author settled the request shape in the grill, and the API consumer is one
-  of the two actors. Endpoint path, error codes and full examples stay in the plan.
+- Third pass, after five `/grill-with-docs` rounds that replaced `/speckit-clarify` and a sixth
+  round on two adversarial reviews (assignment and staff engineer).
+- The spec deliberately contains some contract-level detail: the expression shape with one example,
+  the status code per error category, and the 16 KB / depth-64 limits. The author settled these in
+  the grill and the API consumer is one of the two actors, so they are requirements here, not
+  implementation choices. Endpoint path, error codes and full examples stay in the plan.
 - React, TypeScript, Go, REST and JSON appear only as assignment constraints (FR-002 and
-  Assumptions); the decimal library is named only in Assumptions, through the ADR.
+  Assumptions); the number library is named only in Assumptions, through the ADR.
