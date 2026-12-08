@@ -15,8 +15,8 @@ Starting point: a repo template with tooling only (Spec Kit, Claude Code hooks, 
 
 | Stage | Start | End | Notes |
 |---|---|---|---|
-| Setup and constitution | 2026-12-08 02:28 | | Repo review, grill on setup and constitution, constitution ratified as v1.0.0 |
-| Spec | | | |
+| Setup and constitution | 2026-12-08 02:28 | 2026-12-08 02:36 | Repo review, two grill rounds on setup and constitution, constitution ratified as v1.0.0, public repo created |
+| Spec | 2026-12-08 02:36 | 2026-12-08 03:28 | Spec drafted with `/speckit-specify`, then five `/grill-with-docs` rounds (21 questions, Q11–Q31); glossary, ADR 0001 and decision log written |
 | Plan | | | |
 | Tasks | | | |
 | Implementation | | | |
