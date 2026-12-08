@@ -130,7 +130,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track api-calc (PR 3)
 
-- [ ] T007 [P] [US1] **api-calc** · Format exact results in `backend/internal/calc/format.go`
+- [X] T007 [P] [US1] **api-calc** · Format exact results in `backend/internal/calc/format.go`
   - `Format(x *big.Rat) (string, error)`, exact half of research R2: `n, exact := x.FloatPrec()`;
     when `exact`, return `x.FloatString(n)` (already minimal, no trailing zeros). Non-terminating
     values come in T008 (return an internal placeholder error until then).
@@ -138,7 +138,7 @@ success examples in `contracts/http-api.md`.
     `Result` (`3/10`, `-21/2`, `0`, the 30-digit integer, `2^-30`, `2^100`).
   - Done when: those rows pass.
   - Size: S. Depends on T003.
-- [ ] T008 [US1] **api-calc** · Round non-terminating results in `backend/internal/calc/format.go`
+- [X] T008 [US1] **api-calc** · Round non-terminating results in `backend/internal/calc/format.go`
   - A helper `roundSig(x *big.Rat, digits int) string`: decimal exponent `e` from the digit lengths
     of numerator and denominator (adjusted after one comparison), `places = max(0, digits−1−e)`,
     `x.FloatString(places)` (halves away from zero, carry included), then trim trailing zeros and a
@@ -150,7 +150,7 @@ success examples in `contracts/http-api.md`.
     `(3·10^100 − 1)/3` → `ResultOutOfRange`.
   - Done when: every data-model.md `Result` row passes and the placeholder is gone.
   - Size: M. Depends on T007.
-- [ ] T009 [P] [US1] **api-calc** · Evaluate the four operations in `backend/internal/calc/eval.go`
+- [X] T009 [P] [US1] **api-calc** · Evaluate the four operations in `backend/internal/calc/eval.go`
   - `Eval(e Expr) (*big.Rat, error)`: numbers as-is; `add`, `subtract`, `multiply`, `divide`; the
     divisor checked before `Quo` (`DivisionByZero`); `InRange` after every step
     (`ResultOutOfRange`); errors carry the operation (data-model.md `Evaluation`).
@@ -159,7 +159,7 @@ success examples in `contracts/http-api.md`.
     product, an out-of-range intermediate that a later step would bring back in range.
   - Done when: tests pass.
   - Size: M. Depends on T003, T004.
-- [ ] T010 [US1] **api-calc** · Add Eval-then-Format tests in `backend/internal/calc/eval_format_test.go`
+- [X] T010 [US1] **api-calc** · Add Eval-then-Format tests in `backend/internal/calc/eval_format_test.go`
   - Every US1 acceptance value and the quickstart P1 rows (`11`, `8`, `0.3`, `0.3333333333`, `1`,
     `0`, `-10.5`, `15`).
   - Done when: tests pass and `go test -cover ./internal/calc/` reports ≥ 95 %.
@@ -167,14 +167,14 @@ success examples in `contracts/http-api.md`.
 
 ### Track api-skeleton (PR 4)
 
-- [ ] T011 [P] [US1] **api-skeleton** · Add the recover middleware in `backend/internal/httpapi/middleware.go`
+- [X] T011 [P] [US1] **api-skeleton** · Add the recover middleware in `backend/internal/httpapi/middleware.go`
   - `recoverJSON(next http.Handler) http.Handler`: on panic, log it and answer
     `500 INTERNAL_ERROR`; re-panic `http.ErrAbortHandler` (research R6).
   - Tests in `backend/internal/httpapi/middleware_test.go` with a test-only handler that panics, and
     one that panics with `http.ErrAbortHandler`.
   - Done when: tests pass.
   - Size: S. Depends on T005.
-- [ ] T012 [US1] **api-skeleton** · Build the router in `backend/internal/httpapi/handler.go`
+- [X] T012 [US1] **api-skeleton** · Build the router in `backend/internal/httpapi/handler.go`
   - `NewHandler() http.Handler` with **no method patterns** (research R6): `/api/health` (GET and
     HEAD; else `405` with `Allow: GET, HEAD`) and `/` as a JSON `404 NOT_FOUND` catch-all, both
     wrapped in `recoverJSON`. `/api/v1/calculate` is not registered here (T015 adds it), so `main`
@@ -183,7 +183,7 @@ success examples in `contracts/http-api.md`.
     405 with `Allow: GET, HEAD`, `/api`, `/api/nope` and `/foo` JSON 404 (no redirect).
   - Done when: tests pass.
   - Size: M. Depends on T005, T011.
-- [ ] T013 [US1] **api-skeleton** · Wire the server in `backend/cmd/server/main.go`
+- [X] T013 [US1] **api-skeleton** · Wire the server in `backend/cmd/server/main.go`
   - Use `httpapi.NewHandler()` (the health check moves out of `main.go`) on an `http.Server` with
     `ReadHeaderTimeout` 5 s and `ReadTimeout`/`WriteTimeout` 10 s; keep `PORT`.
   - Update `backend/cmd/server/main_test.go` (`envOr`, health through the handler).
@@ -193,7 +193,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track api-decoder (PR 5)
 
-- [ ] T014 [P] [US1] **api-decoder** · Decode requests (core) in `backend/internal/httpapi/decode.go`
+- [X] T014 [P] [US1] **api-decoder** · Decode requests (core) in `backend/internal/httpapi/decode.go`
   - `readBody(w, r) ([]byte, *apiError)`: `io.ReadAll(http.MaxBytesReader(w, r.Body, 16384))`;
     `*http.MaxBytesError` → `413 BODY_TOO_LARGE`; empty → `INVALID_JSON`.
   - `decodeExpression(body []byte) (calc.Expr, *apiError)`: `json.Valid` first (else
@@ -224,7 +224,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track ui-client (PR 6)
 
-- [ ] T016 [P] [US1] **ui-client** · Serialize expressions in `frontend/src/api/serialize.ts`
+- [X] T016 [P] [US1] **ui-client** · Serialize expressions in `frontend/src/api/serialize.ts`
   - `serialize(e: Expression): string` writes the request JSON text by hand (research R5): fixed
     keys; numbers written as their digits after dropping a trailing `.`, checked against
     `^-?(0|[1-9]\d*)(\.\d+)?$` (throw on anything else: it is a bug, not user input); never passes a
@@ -234,7 +234,7 @@ success examples in `contracts/http-api.md`.
     `JSON.parse`.
   - Done when: tests pass.
   - Size: S. Depends on T006.
-- [ ] T017 [US1] **ui-client** · Call the API in `frontend/src/api/calculate.ts`
+- [X] T017 [US1] **ui-client** · Call the API in `frontend/src/api/calculate.ts`
   - `calculate(e: Expression, signal?: AbortSignal): Promise<CalcOutcome>`: `POST
     /api/v1/calculate` with `serialize(e)`; a 5 s timeout and the caller's signal both abort one
     internal `AbortController` (no `AbortSignal.any`). Contract check (research R7): `200` with a
@@ -249,7 +249,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track ui-keypad (PR 7)
 
-- [ ] T018 [P] [US1] **ui-keypad** · Handle editing keys in `frontend/src/calculator/keypad.ts`
+- [X] T018 [P] [US1] **ui-keypad** · Handle editing keys in `frontend/src/calculator/keypad.ts`
   - Pure `reduce(state, action)` for every `editing` row of `contracts/keypad.md`: the 10-digit cap
     (a lone leading `0` before `.` does not count), one point, `±`, operators, `−` starting a
     negative number when no number is open, the lone-`-` rows, operator replacement, the
@@ -257,7 +257,7 @@ success examples in `contracts/http-api.md`.
   - Table tests in `frontend/src/calculator/keypad.test.ts`, one row per transition row.
   - Done when: tests pass.
   - Size: M. Depends on T006.
-- [ ] T019 [US1] **ui-keypad** · Handle equals, pending, result and error in `frontend/src/calculator/keypad.ts`
+- [X] T019 [US1] **ui-keypad** · Handle equals, pending, result and error in `frontend/src/calculator/keypad.ts`
   - The `equals`, `pending`, `result` and `error` rows: "Complete the expression", `requestId`
     incremented on each send and on `C`, `response` actions applied only when their `requestId`
     matches, frozen results, continuing from a result (`−` after a result subtracts).
@@ -268,7 +268,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track ui-expression (PR 8)
 
-- [ ] T020 [P] [US1] **ui-expression** · Build the expression tree in `frontend/src/calculator/toExpression.ts`
+- [X] T020 [P] [US1] **ui-expression** · Build the expression tree in `frontend/src/calculator/toExpression.ts`
   - Precedence climbing per `contracts/keypad.md` "From tokens to an expression" (levels 1 and 2,
     left grouping); numbers keep their text.
   - Table tests in `frontend/src/calculator/toExpression.test.ts`: `1 + 2 × 5`, `10 − 4 − 2`,
@@ -278,13 +278,13 @@ success examples in `contracts/http-api.md`.
 
 ### Track ui-shell (PR 9)
 
-- [ ] T021 [P] [US1] **ui-shell** · Render the display in `frontend/src/components/Display.tsx`
+- [X] T021 [P] [US1] **ui-shell** · Render the display in `frontend/src/components/Display.tsx`
   - Props: tokens, phase, result, message. Two lines: the expression (`+ − × ÷`) and the result or
     message, the second with `aria-live="polite"`; long numbers scroll inside the display.
   - Tests in `frontend/src/components/Display.test.tsx`: renders an expression, a result, a message.
   - Done when: tests pass.
   - Size: S. Depends on T006.
-- [ ] T022 [P] [US1] **ui-shell** · Render the keypad in `frontend/src/components/Keypad.tsx`
+- [X] T022 [P] [US1] **ui-shell** · Render the keypad in `frontend/src/components/Keypad.tsx`
   - Props: `onKey`, `pending`. A grid of `<button>`s with the accessible names in
     `contracts/keypad.md` "Keys"; every key but `C` disabled while pending; `onMouseDown` prevents
     the default so a mouse click does not move focus to the key.
@@ -337,7 +337,7 @@ and the UI survives an unavailable service.
 
 ### Track api-decoder (PR 5)
 
-- [ ] T028 [US2] **api-decoder** · Finish strict decoding in `backend/internal/httpapi/decode.go`
+- [X] T028 [US2] **api-decoder** · Finish strict decoding in `backend/internal/httpapi/decode.go`
   - Reject duplicates, wrong-case keys, `null`, booleans, arrays, a top-level value that is not an
     object, an `op` that is not a string, trailing data, and depth above 64 counted during the walk
     before recursing (the wrapper is not counted; a number has depth 0) — data-model.md
@@ -363,7 +363,7 @@ and the UI survives an unavailable service.
 
 ### Track ui-expression (PR 8)
 
-- [ ] T031 [P] [US2] **ui-expression** · Write the user messages in `frontend/src/calculator/messages.ts`
+- [X] T031 [P] [US2] **ui-expression** · Write the user messages in `frontend/src/calculator/messages.ts`
   - `messageFor(outcome: CalcOutcome): string`: the P1–P2 rows of `contracts/keypad.md` "Messages".
   - Table tests in `frontend/src/calculator/messages.test.ts`: one row per code, an unknown code,
     unavailable.
