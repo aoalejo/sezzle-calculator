@@ -3,10 +3,29 @@ import { calculate } from '../api/calculate'
 import { reduce } from '../calculator/keypad'
 import { messageFor } from '../calculator/messages'
 import { toExpression } from '../calculator/toExpression'
-import { initialState } from '../calculator/tokens'
+import { initialState, type Digit, type Key } from '../calculator/tokens'
 import { Display } from './Display'
 import { Keypad } from './Keypad'
 import './Calculator.css'
+
+const DIGITS: Digit[] = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+
+const KEYBOARD = new Map<string, Key>([
+  ...DIGITS.map((digit): [string, Key] => [digit, { type: 'digit', digit }]),
+  ['.', { type: 'point' }],
+  ['+', { type: 'operator', op: 'add' }],
+  ['-', { type: 'operator', op: 'subtract' }],
+  ['*', { type: 'operator', op: 'multiply' }],
+  ['x', { type: 'operator', op: 'multiply' }],
+  ['/', { type: 'operator', op: 'divide' }],
+  ['Enter', { type: 'equals' }],
+  ['=', { type: 'equals' }],
+  ['Backspace', { type: 'backspace' }],
+  ['Escape', { type: 'clear' }],
+  ['Delete', { type: 'clear' }],
+])
+
+const PREVENT_DEFAULT = new Set(['/', 'Enter', '='])
 
 export function Calculator() {
   const [state, dispatch] = useReducer(reduce, initialState)
@@ -20,6 +39,19 @@ export function Calculator() {
     })
     return () => controller.abort()
   }, [phase, requestId, tokens])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) return
+      const key = KEYBOARD.get(event.key)
+      if (!key) return
+      if (PREVENT_DEFAULT.has(event.key)) event.preventDefault()
+      dispatch({ type: 'key', key })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const message = state.hint ?? (state.failure ? messageFor(state.failure) : null)
 
