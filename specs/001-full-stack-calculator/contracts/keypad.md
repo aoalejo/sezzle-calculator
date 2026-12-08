@@ -2,7 +2,7 @@
 
 How key presses become tokens, how tokens become an expression, and what the user sees. Every row is
 a test case for `frontend/src/calculator/keypad.ts`, `toExpression.ts` or `messages.ts`. Scope: P1
-and P2; the P4 keys are under "Next steps" at the end.
+and P2, plus the P4 keys in "Optional operations (P4)" at the end.
 
 ## Keys
 

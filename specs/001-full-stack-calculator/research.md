@@ -3,7 +3,7 @@
 Decisions settled in the spec grill (number model, contract shape, error statuses, keypad, roots,
 order of stories) are in `docs/DECISIONS.md` and `docs/adr/`. This file covers the technical
 questions the plan adds; the author settled them in the plan grills (Q38–Q50), after two
-adversarial plan reviews. Scope: P1 and P2; P3 and P4 are "Next steps" (Q47).
+adversarial plan reviews. Scope: P1 and P2 first; P3 and P4 were deferred (Q47) and built afterwards (PRs #13–#15).
 
 ## R1. Reading and decoding requests
 
@@ -51,7 +51,7 @@ adversarial plan reviews. Scope: P1 and P2; P3 and P4 are "Next steps" (Q47).
   64 operations, so numerators and denominators stay small; the reviews' slow cases were all exact
   powers (P4, see R3).
 
-## R3. Powers and roots (P4, Next steps)
+## R3. Powers and roots (P4)
 
 Not built now. Before building them, the plan review asks for: a size budget per value (exact powers
 of 99-digit bases took over 25 s inside 16 KB, and `WriteTimeout` does not stop the goroutine); an
@@ -99,7 +99,7 @@ estimates to exactly −100); and `√` tokens counted toward the operator cap.
 - **Rationale**: a JSON 500 must show "Server error"; a malformed `result` must never be frozen and
   pasted into the next request's JSON.
 
-## R8. Docker (P3, Next steps)
+## R8. Docker (P3)
 
 Not built now. Design kept: one multi-stage image where Go serves the built frontend and the API on
 one origin, with `docker compose up --build`. When built: serve static files from the `/` handler
