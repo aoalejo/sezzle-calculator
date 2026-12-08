@@ -3,7 +3,11 @@ import type { Token } from './tokens'
 
 const LEVEL: Record<Op, number> = { add: 1, subtract: 1, multiply: 2, divide: 2 }
 
-/** Builds the expression tree for tokens that alternate number, operator, ... and end with a number. Throws otherwise. */
+/**
+ * Builds the expression tree for tokens that alternate number, operator, ... and end with a number.
+ * The keypad reducer only sends such token lists, so any other input is a caller bug and throws.
+ * Number text is passed through unchanged: `serialize` drops a trailing point when writing the request.
+ */
 export function toExpression(tokens: Token[]): Expression {
   let pos = 0
   const at = (index: number): Token | undefined => tokens[index]
