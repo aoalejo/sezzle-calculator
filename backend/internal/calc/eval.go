@@ -9,6 +9,9 @@ import (
 // every intermediate result must be in range. A failed operation returns a
 // *Error; an unknown expression or operation is a programming error and returns
 // a plain error.
+//
+// The returned value may be the same pointer as a Number's Value, so callers
+// must not mutate it.
 func Eval(e Expr) (*big.Rat, error) {
 	switch e := e.(type) {
 	case Number:

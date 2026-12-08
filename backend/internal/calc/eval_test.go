@@ -80,6 +80,40 @@ func TestEvalDoesNotMutateOperands(t *testing.T) {
 	}
 }
 
+func TestEvalSameOperandTwice(t *testing.T) {
+	x := lit(t, "3")
+	got, err := Eval(Operation{Op: Add, A: x, B: x})
+	if err != nil {
+		t.Fatalf("Eval error = %v", err)
+	}
+	if got.RatString() != "6" {
+		t.Errorf("Eval = %s, want 6", got.RatString())
+	}
+	if after := x.(Number).Value.RatString(); after != "3" {
+		t.Errorf("operand changed to %s, want 3", after)
+	}
+}
+
+func TestEvalLeftErrorWins(t *testing.T) {
+	divides := Operation{Op: Divide, A: lit(t, "1"), B: lit(t, "0")}
+	overflows := Operation{Op: Multiply, A: pow10Lit(t, 60), B: pow10Lit(t, 60)}
+
+	tests := []struct {
+		name     string
+		expr     Expr
+		wantKind Kind
+	}{
+		{"left division by zero, right out of range", Operation{Op: Add, A: divides, B: overflows}, DivisionByZero},
+		{"left out of range, right division by zero", Operation{Op: Add, A: overflows, B: divides}, ResultOutOfRange},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Eval(tt.expr)
+			assertKind(t, err, tt.wantKind)
+		})
+	}
+}
+
 type bogusExpr struct{}
 
 func (bogusExpr) isExpr() {}

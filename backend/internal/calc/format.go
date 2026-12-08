@@ -10,7 +10,9 @@ const significantDigits = 10
 
 // Format renders x as the decimal text returned by the API. A terminating
 // decimal is written in full. Any other value is rounded to 10 significant
-// digits; a rounded value of 10^100 or more is a ResultOutOfRange error.
+// digits. Format expects x to be in range, which Eval guarantees; the only
+// range check it makes is on a rounded result whose magnitude reaches 10^100,
+// which is a ResultOutOfRange error.
 func Format(x *big.Rat) (string, error) {
 	if n, exact := x.FloatPrec(); exact {
 		return x.FloatString(n), nil
@@ -34,9 +36,9 @@ func roundSig(x *big.Rat, digits int) string {
 	return s
 }
 
-// decimalExponent returns floor(log10(x)) for a non-negative x. The estimate
-// comes from the digit counts of the numerator and denominator, which is off by
-// at most one, so one comparison corrects it.
+// decimalExponent returns floor(log10(x)) for a non-negative x. With e the
+// difference of the numerator and denominator digit counts, the true exponent
+// is e or e-1, so one comparison against 10^e corrects the estimate.
 func decimalExponent(x *big.Rat) int {
 	e := len(x.Num().String()) - len(x.Denom().String())
 	if x.Cmp(pow10Rat(e)) < 0 {

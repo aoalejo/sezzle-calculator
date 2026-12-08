@@ -43,6 +43,10 @@ func TestFormatRounded(t *testing.T) {
 		new(big.Int).Sub(new(big.Int).Mul(big.NewInt(3), new(big.Int).Mul(tenToThe99, big.NewInt(100))), big.NewInt(1)),
 		new(big.Int).Mul(big.NewInt(3), new(big.Int).Mul(tenToThe99, big.NewInt(100))),
 	)
+	// 4/(3*10^100) = 1.333...*10^-100: the first significant digit is at decimal place 100.
+	nearSmallest := new(big.Rat).SetFrac(big.NewInt(4), new(big.Int).Mul(big.NewInt(3), new(big.Int).Mul(tenToThe99, big.NewInt(10))))
+	// 99999999995 + 1/3 has 11 integer digits, so no decimal places remain at 10 significant digits.
+	elevenDigitsPlusThird := new(big.Rat).SetFrac(big.NewInt(299999999986), big.NewInt(3))
 
 	tests := []struct {
 		name string
@@ -59,6 +63,8 @@ func TestFormatRounded(t *testing.T) {
 		{"ten ninths", big.NewRat(10, 9), "1.111111111"},
 		{"rounds up to one", justBelowOne, "1"},
 		{"tiny non-terminating", tiny, "0." + strings.Repeat("0", 99) + "3333333333"},
+		{"near 10^-100", nearSmallest, "0." + strings.Repeat("0", 99) + "1333333333"},
+		{"10-digit boundary leaves no places", elevenDigitsPlusThird, "99999999995"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -75,10 +81,36 @@ func TestFormatRounded(t *testing.T) {
 
 func TestFormatRoundsIntoRange(t *testing.T) {
 	tenToThe100 := new(big.Int).Exp(big.NewInt(10), big.NewInt(100), nil)
-	x := new(big.Rat).SetFrac(new(big.Int).Sub(new(big.Int).Mul(big.NewInt(3), tenToThe100), big.NewInt(1)), big.NewInt(3))
+	// 10^100 - 1/3 rounds to 10^100 at 10 significant digits.
+	positive := new(big.Rat).SetFrac(new(big.Int).Sub(new(big.Int).Mul(big.NewInt(3), tenToThe100), big.NewInt(1)), big.NewInt(3))
+	negative := new(big.Rat).Neg(positive)
 
-	_, err := Format(x)
-	assertKind(t, err, ResultOutOfRange)
+	tests := []struct {
+		name string
+		x    *big.Rat
+	}{
+		{"rounds up to 10^100", positive},
+		{"rounds down to -10^100", negative},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Format(tt.x)
+			assertKind(t, err, ResultOutOfRange)
+		})
+	}
+}
+
+func TestFormatDoesNotMutateInput(t *testing.T) {
+	tests := []*big.Rat{big.NewRat(1, 3), big.NewRat(1, 8)}
+	for _, x := range tests {
+		before := x.RatString()
+		if _, err := Format(x); err != nil {
+			t.Fatalf("Format(%s) error = %v", before, err)
+		}
+		if after := x.RatString(); after != before {
+			t.Errorf("Format changed its input from %s to %s", before, after)
+		}
+	}
 }
 
 func TestRoundSig(t *testing.T) {
@@ -90,6 +122,8 @@ func TestRoundSig(t *testing.T) {
 		{"tie rounds away from zero", big.NewRat(10000000005, 10000000000), "1.000000001"},
 		{"negative tie rounds away from zero", big.NewRat(-10000000005, 10000000000), "-1.000000001"},
 		{"carry to the next power of ten", big.NewRat(99999999995, 10000000000), "10"},
+		{"negative carry to the next power of ten", big.NewRat(-99999999995, 10000000000), "-10"},
+		{"trailing zeros are trimmed", big.NewRat(3000000000001, 3000000000000), "1"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
