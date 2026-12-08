@@ -16,7 +16,8 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 
 ## Numbers: exact rationals
 
-- **Decision:** `math/big.Rat`, numbers in as JSON numbers, results out as strings, one rounding at the end (exact up to 20 significant digits, otherwise 10). See [ADR 0001](adr/0001-exact-rational-arithmetic.md).
+- **Decision:** `math/big.Rat`, numbers in as JSON numbers, results out as strings, one rounding at the end: terminating decimals exact at any length, otherwise 10 significant digits without invented zeros. See [ADR 0001](adr/0001-exact-rational-arithmetic.md).
+- **Rejected:** exact only up to 20 significant digits (printed `9999999999³` with invented zeros).
 - **Rejected:** `float64`; `shopspring/decimal`, chosen first and dropped after an adversarial review showed its decimal-place rounding loses digits on small results.
 
 ## Percentage
@@ -37,7 +38,7 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 
 ## Delivery order: Docker before optional operations
 
-- **Decision:** Docker (P3) comes before the optional operations (P4), and `go.mod` declares Go 1.22, the oldest version with method-aware routing.
+- **Decision:** Docker (P3) comes before the optional operations (P4), and `go.mod` declares Go 1.22, the oldest version with `Rat.FloatPrec`, which the formatter uses.
 - **Constitution v1.1.0** (MINOR): principle I now orders Docker before the optional operations; the constraints name `math/big`, Go 1.22+ and documented rounding rules instead of `math`, Go 1.27 and floating-point behavior. Reason: the adversarial review and the switch to exact rationals.
 - **Rejected:** optional operations first (Docker is cheaper and spares reviewers a toolchain download).
 
@@ -45,3 +46,14 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 
 - **Decision:** a strict token-by-token JSON decoder (rejects nested unknown fields, wrong case, duplicates, `null` and trailing data, which Go's struct decoding accepts); every error code has its own UI text; one multi-stage Docker image where Go serves the built frontend and the API on one origin (`docker compose up --build`); a GitHub Actions workflow runs format, vet, tests, lint and build on every PR. Details in `specs/001-full-stack-calculator/plan.md` and `research.md`.
 - **Rejected:** structs with `DisallowUnknownFields` (misses those cases); one generic UI message for unexpected codes (the author wants them told apart); two containers with nginx (more pieces for the same result).
+
+## Scope cut and parallel tracks
+
+- **Context:** the 4-hour budget (constitution, principle I) went to the spec, the plan and four adversarial reviews.
+- **Decision:** build P1 and P2 only; Docker (P3) and the optional operations (P4) become "Next steps", with the plan review's findings recorded in research R3 and R8. The work is split into a small foundation PR with every shared type, then parallel backend and frontend tracks in disjoint files, then two integration PRs.
+- **Rejected:** building P3 within a 30-minute box after P2 (more risk to the required scope for an optional item); one PR per story (P1 alone would be about 1 500 lines and serial).
+
+## Keypad: negative numbers
+
+- **Decision:** `−` with no number open starts a negative number, on screen and on the physical keyboard, so `3 × − 2 = -6` and `-5*2` gives `-10`; any other operator after an operator still replaces it.
+- **Rejected:** `±` only (the physical keyboard has no `±`, so typed negatives gave wrong results).

@@ -1,67 +1,72 @@
 # Keypad contract
 
 How key presses become tokens, how tokens become an expression, and what the user sees. Every row is
-a test case for `frontend/src/calculator/keypad.ts` or `toExpression.ts`.
+a test case for `frontend/src/calculator/keypad.ts`, `toExpression.ts` or `messages.ts`. Scope: P1
+and P2; the P4 keys are under "Next steps" at the end.
 
 ## Keys
 
-| Key | On screen | Physical keyboard | Story |
-|---|---|---|---|
-| digit | `0`–`9` | `0`–`9` | P1 |
-| point | `.` | `.` | P1 |
-| sign | `±` | none (on-screen only) | P1 |
-| add, subtract, multiply, divide | `+ − × ÷` | `+ - * /` (`x` also multiplies) | P1 |
-| equals | `=` | Enter, `=` | P1 |
-| clear | `C` | Escape, Delete | P1 |
-| backspace | `⌫` | Backspace | P1 |
-| power, percentage | `^`, `% of` | `^`, `%` | P4 |
-| root | `ˣ√` | none | P4 |
-| square root | `√` | none | P4 |
+| Key | On screen | Physical keyboard |
+|---|---|---|
+| digit | `0`–`9` | `0`–`9` |
+| point | `.` | `.` |
+| sign | `±` | none (on-screen only; `-` starts a negative number instead) |
+| add, subtract, multiply, divide | `+ − × ÷` | `+ - * /` (`x` also multiplies) |
+| equals | `=` | Enter, `=` |
+| clear | `C` | Escape, Delete |
+| backspace | `⌫` | Backspace |
 
-Every on-screen key is a `<button>` with an accessible name ("add", "subtract", "multiply",
-"divide", "equals", "clear", "backspace", "toggle sign", "decimal point", "power", "root",
-"square root", "percent of").
+Every on-screen key is a `<button>` with an accessible name: "zero" to "nine", "decimal point",
+"toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace".
+
+Focus rules: a mouse click does not move focus to a key (`mousedown` default prevented). The global
+keyboard handler ignores Enter and Space when the event target is a button, so a key reached with
+Tab is activated by the browser and never also triggers `=`.
 
 ## State
 
-- `tokens`: a list of tokens. A **number token** holds its text (`"-12.5"`), and is **frozen** when
-  it is a result reused from the service (it can be negated or deleted, not edited). An
-  **operator token** holds one of the seven operations. A **square-root token** (P4) is a prefix.
+- `tokens`: a list of tokens. A **number token** holds its text (`"-12.5"`, or a lone `"-"` while a
+  negative number is being started) and is **frozen** when it is a result reused from the service
+  (it can be negated or deleted, not edited). An **operator token** holds `add`, `subtract`,
+  `multiply` or `divide`.
 - `phase`: `editing`, `pending`, `result` or `error`.
-- `result` (in `result`) and `message` (an error or a hint).
+- `result` (in `result`), `message` (an error or a hint), and `requestId` (a counter).
 
 ## Transitions
 
-"Last" is the last token. A number is "open" when it is the last token and not frozen.
+"Last" is the last token. A number is **open** when it is the last token and not frozen. "Digits"
+of a number count every digit except a lone leading `0` before the point (`0.0000000001` has 10).
+A hint message ("Complete the expression", "Expression too long") clears on the next accepted key.
 
 | Phase | Key | Condition | Effect |
 |---|---|---|---|
 | editing | digit | open number is `0` or `-0` | Replace the `0` with the digit (keep the sign). |
-| editing | digit | open number with fewer than 10 digits | Append. |
-| editing | digit | open number with 10 digits, or frozen number | Ignore. |
-| editing | digit | no tokens, or last is an operator or `√` | Push a new number. |
-| editing | point | open number without `.` | Append `.`. |
-| editing | point | no tokens, or last is an operator or `√` | Push `0.`. |
+| editing | digit | open number (including a lone `-`) with fewer than 10 digits | Append. |
+| editing | digit | open number with 10 digits, or a frozen number | Ignore. |
+| editing | digit | no tokens, or last is an operator | Push a new number. |
+| editing | point | open number without `.` | Append `.` (a lone `-` becomes `-0.`). |
+| editing | point | no tokens, or last is an operator | Push `0.`. |
 | editing | point | otherwise | Ignore. |
-| editing | sign | last is a number (open or frozen) | Toggle a leading `-`. |
+| editing | sign | last is a number with at least one digit (open or frozen) | Toggle its leading `-`. |
 | editing | sign | otherwise | Ignore. |
+| editing | subtract | no tokens, or last is an operator | Push a lone `-` (start a negative number). |
+| editing | any operator | last is a lone `-` | Ignore. |
 | editing | operator | last is a number, fewer than 32 operators | Push the operator. |
 | editing | operator | last is a number, 32 operators already | Ignore; message "Expression too long". |
-| editing | operator | last is an operator | Replace it. |
-| editing | operator | no tokens, or last is `√` | Ignore. |
-| editing | `√` | no tokens, or last is an operator or `√` | Push `√`. |
-| editing | `√` | last is a number | Ignore. |
-| editing | backspace | open number | Remove its last character; drop the token if only `""` or `-` is left. |
-| editing | backspace | last is a frozen number, an operator or `√` | Drop the token. |
+| editing | operator other than subtract | last is an operator | Replace it. |
+| editing | operator other than subtract | no tokens | Ignore. |
+| editing | backspace | open number | Remove its last character; drop the token if nothing is left. |
+| editing | backspace | last is a frozen number or an operator | Drop the token. |
 | editing | equals | no tokens | Ignore. |
-| editing | equals | last is an operator or `√` | Message "Complete the expression"; send nothing. |
-| editing | equals | otherwise | Phase `pending`; send `toExpression(tokens)`. |
-| any | clear | | Back to the initial state (in `pending`, the response is ignored when it arrives). |
+| editing | equals | last is an operator or a lone `-` | Message "Complete the expression"; send nothing. |
+| editing | equals | otherwise | Phase `pending`; `requestId` + 1; the component sends `toExpression(tokens)` with that id. |
+| any | clear | | Back to the initial state with `requestId` + 1; the component aborts any request. |
 | pending | any other key | | Ignore (keys are disabled). |
-| pending | response | success | Phase `result`; show `result`; keep the expression line. |
-| pending | response | error, unavailable or timeout (5 s) | Phase `error`; show the message; keep the tokens. |
-| result | digit, point, `√` | | Start a new expression with that key. |
-| result | operator | | Tokens become `[frozen result, operator]`; phase `editing`. |
+| pending | response | `requestId` matches, outcome ok | Phase `result`; show `result`; keep the expression line. |
+| pending | response | `requestId` matches, outcome error or unavailable | Phase `error`; show the message; keep the tokens. |
+| any | response | `requestId` does not match | Ignore. |
+| result | digit, point | | Start a new expression with that key. |
+| result | operator (subtract included) | | Tokens become `[frozen result, operator]`; phase `editing`. |
 | result | sign | | Tokens become `[frozen −result]`; phase `editing`. |
 | result | backspace, equals | | Ignore. |
 | error | any key but clear | | Clear the message, phase `editing`, then apply the key to the kept tokens. |
@@ -73,19 +78,17 @@ Precedence climbing over the tokens:
 | Level | Operators | Grouping |
 |---|---|---|
 | 1 | `+` `−` | left |
-| 2 | `×` `÷` `% of` | left |
-| 3 | `^` `ˣ√` | right |
-| prefix | `√` (builds `root` with `a = 2`) | binds to the next number or `√` |
+| 2 | `×` `÷` | left |
 
-A sign set with `±` is part of the number, so `-2 ^ 2` (with `±` on the 2) is `4`. Examples:
+A negative number is one token, so `3 × -2` is `multiply(3, -2)`. Examples:
 
 | Keys | Expression |
 |---|---|
 | `1 + 2 × 5` | `add(1, multiply(2, 5))` |
 | `10 − 4 − 2` | `subtract(subtract(10, 4), 2)` |
-| `2 ^ 3 ^ 2` | `power(2, power(3, 2))` |
-| `2 × √ 16` | `multiply(2, root(2, 16))` |
-| `15 % of 200 + 1` | `add(percentage(15, 200), 1)` |
+| `8 ÷ 2 ÷ 2` | `divide(divide(8, 2), 2)` |
+| `3 × − 2` | `multiply(3, -2)` |
+| `− 5 × 2` | `multiply(-5, 2)` |
 
 Numbers are sent as their digits: a trailing `.` is dropped (`5.` → `5`), and a frozen result is
 written into the JSON text as it came from the service, never through a JavaScript `number`.
@@ -93,15 +96,13 @@ written into the JSON text as it came from the service, never through a JavaScri
 ## Messages
 
 Every code in the catalog has its own text, so the user can tell the cases apart even when they
-should not happen from the keypad (they still can, for example, with a frontend and a backend from
+should not happen from the keypad (they still can, for example with a frontend and a backend from
 different versions).
 
 | Outcome | Text | Expected from the keypad? |
 |---|---|---|
 | `DIVISION_BY_ZERO` | Cannot divide by zero | Yes |
 | `RESULT_OUT_OF_RANGE` | Result out of range | Yes |
-| `NO_REAL_RESULT` | No real result | Yes (P4) |
-| `INVALID_ROOT_DEGREE` | Root degree must be a whole number of 2 or more | Yes (P4) |
 | `NUMBER_OUT_OF_RANGE` | Number out of range | No |
 | `EXPRESSION_TOO_DEEP` | Expression too long | No (capped at 32 operators) |
 | `INVALID_EXPRESSION` | Invalid expression | No |
@@ -114,3 +115,10 @@ different versions).
 | `INTERNAL_ERROR` | Server error. Try again. | Only on a server bug |
 | any other code | Something went wrong. Try again. | No |
 | unreachable, timeout, response outside the contract | Service unavailable. Try again. | Yes |
+
+## Next steps (P4, not built now)
+
+Keys `^` and `% of` (physical `^`, `%`), `ˣ√` and the `√` prefix. Level 2 gains `% of`; level 3
+holds `^` and `ˣ√`, grouping from the right; `√` builds `root(2, x)` and binds to the next number or
+`√`. `√` tokens count toward the 32-operator cap. Messages for `NO_REAL_RESULT` ("No real result")
+and `INVALID_ROOT_DEGREE` ("Root degree must be a whole number of 2 or more").

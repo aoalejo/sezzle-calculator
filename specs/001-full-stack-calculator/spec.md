@@ -4,8 +4,9 @@
 
 **Created**: 2026-12-08
 
-**Status**: Ready for planning (decisions settled with the author in five `/grill-with-docs` rounds
-and one round on two adversarial reviews)
+**Status**: Planned. Decisions settled with the author in `/grill-with-docs` rounds after two
+adversarial reviews of the spec and two of the plan. This delivery builds P1 and P2; P3 and P4 are
+"Next steps" (Q47).
 
 **Input**: User description: "Full-stack calculator from the Sezzle assignment: a React + TypeScript
 frontend that calls a Go REST API for every operation. P1 basic operations end to end, P2 validation
@@ -45,14 +46,16 @@ to the service and receive `"11"`.
 4. **Given** the calculator is open, **When** the user computes `1 ÷ 3`, `1 ÷ 3 × 3` and
    `1 − 1 ÷ 3 × 3`, **Then** the results are `0.3333333333`, `1` and `0`.
 5. **Given** the user typed `7`, **When** the user presses `±`, **Then** the number becomes `-7`;
-   `-7 × 1.5 =` gives `-10.5`.
+   `-7 × 1.5 =` gives `-10.5`; **When** the user presses `3 × − 2 =`, **Then** the result is `-6`
+   (`−` with no number open starts a negative number).
 6. **Given** the display shows the result `3` of `1 + 2 =`, **When** the user presses `× 5 =`,
    **Then** the result is `15` (the expression continues from the previous result).
 7. **Given** an expression is being built, **When** the user presses `⌫`, **Then** the last key's
    effect is undone (a whole operator, or one digit); **When** the user presses `C`, **Then** the
    display is cleared.
-8. **Given** a desktop browser, **When** the user types `2+3` and Enter on a physical keyboard,
-   **Then** the result `5` is shown, exactly as with the on-screen keys.
+8. **Given** a desktop browser, **When** the user types `2+3` and Enter, or `-5*2` and Enter, on a
+   physical keyboard, **Then** the results `5` and `-10` are shown, exactly as with the on-screen
+   keys.
 9. **Given** `=` was pressed, **When** the response has not arrived yet, **Then** the display shows
    "Calculating…" and every key but `C` is disabled until the response arrives or the request
    times out; `C` cancels the calculation.
@@ -103,6 +106,8 @@ produces its specific message or error code, and a corrected expression then pro
 
 ### User Story 3 - Run everything with one command (Priority: P3)
 
+**Status**: Next steps (author's decision Q47); not built in this delivery.
+
 A reviewer starts the frontend and the backend together with one documented command and uses the
 calculator in the browser, without installing Go or Node.
 
@@ -121,6 +126,9 @@ documented address and press `2 + 3 =`.
 ---
 
 ### User Story 4 - Optional operations (Priority: P4)
+
+**Status**: Next steps (author's decision Q47); not built in this delivery. The plan review's
+findings for it are in research R3.
 
 The user can also raise a number to a power, take a square root or any whole-degree root, and
 compute a percentage, using the `^`, `√`, `ˣ√` and `% of` keys.
@@ -152,17 +160,17 @@ send the same expressions to the service; check `2 ˣ√ -4` is rejected.
 - Division by zero, including `0 ÷ 0`, at any depth of the expression.
 - Decimal values that binary floating point cannot represent exactly (`0.1 + 0.2` must be `0.3`).
 - Cancellation (`1 − 1 ÷ 3 × 3` must be `0`).
-- Non-terminating results (`1 ÷ 3`) and results with more than 20 significant digits (`2 ^ -30`)
-  are rounded to 10 significant digits.
-- Exact results with up to 20 significant digits (`9999999999 × 9999999999`) are returned in full.
+- Non-terminating results (`1 ÷ 3`) are rounded to 10 significant digits; at 10^10 or more they are
+  rounded to an integer, so no digit is invented (`9999999999 ÷ 7` gives `1428571428`).
+- Terminating results are returned in full whatever their length (`9999999999 × 9999999999 ×
+  9999999999`, `1 ÷ 1073741824`).
+- A rounded result that reaches 10^100 is out of range.
 - Continuing from a rounded result reuses the value shown (`1 ÷ 3 =` then `× 3 =` gives
   `0.9999999999`).
 - Results or intermediate results out of range: magnitude 10^100 or more, or not zero and below
   10^-100.
-- After a root or a non-integer power, a cancellation can leave tiny noise (`√2 × √2 − 2` shows
-  `0.0000000000000002734323463`); this is a documented limitation.
-- Powers whose exact computation would be huge (`0.5 ^ 2000000000`, `1.0000000001 ^ 999999999`) are
-  rejected or approximated before any expensive work.
+- (P4, Next steps) After a root or a non-integer power, a cancellation can leave tiny noise
+  (`√2 × √2 − 2`), and exact powers must be bounded before computing (research R3).
 - `=` pressed on a lone number (`5 =` returns `5`) or on an incomplete expression.
 - An operator pressed first, with no expression and no previous result, is ignored; `±` with no
   number being typed is ignored.
@@ -203,11 +211,12 @@ codes and the examples go to the plan.
   constraint), through a single calculation endpoint. Operands MUST be JSON numbers in plain
   notation, read from the request text without converting them to binary floating point. Results
   MUST be decimal strings.
-- **FR-003**: The service MUST compute `add`, `subtract`, `multiply`, `divide` and `percentage`
-  exactly (rational arithmetic) and round once, at the end: a result that is a terminating decimal
-  with at most 20 significant digits MUST be returned in full; any other result MUST be rounded to
-  10 significant digits, halves away from zero. Results MUST be written in plain decimal notation
-  without trailing zeros.
+- **FR-003**: The service MUST compute `add`, `subtract`, `multiply` and `divide` exactly (rational
+  arithmetic) and round once, at the end: a result that is a terminating decimal MUST be returned in
+  full, whatever its length; any other result MUST be rounded to 10 significant digits, halves away
+  from zero, and to the nearest integer when its magnitude is 10^10 or more, so that no digit is
+  invented. A rounded result that reaches 10^100 is out of range. Results MUST be written in plain
+  decimal notation without trailing zeros.
 - **FR-004**: The service MUST validate the whole expression before evaluating any of it, and MUST
   reject as an **invalid request** (status 400): malformed JSON, trailing data after the body,
   unknown or duplicated fields at any depth (field names are case-sensitive), a missing operand, an
@@ -235,8 +244,9 @@ codes and the examples go to the plan.
   belongs to the number. The interface MUST NOT compute results: it shows exactly the result the
   service returns, and it sends reused results without converting them to JavaScript numbers.
 - **FR-010**: The keypad MUST prevent invalid input: at most 10 digits per typed number, at most one
-  `.` per number, an operator after an operator replaces it, an operator with no expression and no
-  previous result is ignored, `±` with no number being typed is ignored, and operators stop being
+  `.` per number, `−` with no number open starts a negative number, any other operator after an
+  operator replaces it, any other operator with no expression and no previous result is ignored, `±`
+  with no number being typed is ignored, and operators stop being
   accepted (with a message) before the expression reaches the service's depth limit. `=` on an
   incomplete expression MUST show "Complete the expression" and send nothing.
 - **FR-011**: After a result, pressing an operator MUST continue from that result; pressing a digit
@@ -253,11 +263,11 @@ codes and the examples go to the plan.
   scroll inside the display), every key MUST have an accessible name (for example "multiply"), and
   every key MUST be reachable and usable with Tab and Enter.
 
-**Packaging (P3)**
+**Packaging (P3, Next steps)**
 
 - **FR-016**: A single documented command MUST start the frontend and the backend together.
 
-**Optional operations (P4)**
+**Optional operations (P4, Next steps)**
 
 - **FR-017**: The service and the keypad MUST support:
   - `power` (`a ^ b`, grouping from the right): exact for whole exponents; any other exponent only
@@ -320,8 +330,8 @@ codes and the examples go to the plan.
   backend, a REST API returning JSON, an optional Docker setup.
 - Exact arithmetic uses the Go standard library's rational numbers (see
   `docs/adr/0001-exact-rational-arithmetic.md`).
-- Time budget of about 4 hours with a hard stop (constitution, principle I). Docker (P3) and the
-  optional operations (P4) are done only if they fit.
+- Time budget of about 4 hours with a hard stop (constitution, principle I). The budget went to the
+  spec, plan and reviews, so Docker (P3) and the optional operations (P4) are "Next steps".
 
 ## Out of Scope
 

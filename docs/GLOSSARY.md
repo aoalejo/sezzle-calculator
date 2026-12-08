@@ -39,8 +39,8 @@ The decimal number the service returns for an expression it could evaluate.
 _Avoid_: Answer, output, value
 
 **Rounded result**:
-A result that is not a terminating decimal of at most 20 significant digits (`1 ÷ 3`, `√2`); it is
-shown with 10 significant digits, while every other result is exact and shown in full.
+A result that is not a terminating decimal (`1 ÷ 3`); it is shown with 10 significant digits, or as
+the nearest integer from 10^10 up, while every terminating result is exact and shown in full.
 _Avoid_: Inexact result, approximate result, float result
 
 **Calculation error**:
