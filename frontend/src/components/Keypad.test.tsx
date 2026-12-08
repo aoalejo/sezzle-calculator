@@ -5,6 +5,10 @@ import type { Key } from '../calculator/tokens'
 import { Keypad } from './Keypad'
 
 const keys: { name: string; key: Key }[] = [
+  { name: 'square root', key: { type: 'sqrt' } },
+  { name: 'root', key: { type: 'operator', op: 'root' } },
+  { name: 'power', key: { type: 'operator', op: 'power' } },
+  { name: 'percent of', key: { type: 'operator', op: 'percentage' } },
   { name: 'clear', key: { type: 'clear' } },
   { name: 'backspace', key: { type: 'backspace' } },
   { name: 'toggle sign', key: { type: 'sign' } },

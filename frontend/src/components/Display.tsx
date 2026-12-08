@@ -8,6 +8,27 @@ const symbols: Record<Op, string> = {
   subtract: '−',
   multiply: '×',
   divide: '÷',
+  power: '^',
+  root: 'ˣ√',
+  percentage: '% of',
+}
+
+function symbolOf(token: Token): string {
+  switch (token.kind) {
+    case 'number':
+      return token.text
+    case 'operator':
+      return symbols[token.op]
+    case 'sqrt':
+      return '√'
+  }
+}
+
+// √ is attached to what follows it; every other token is separated by a space.
+function formatExpression(tokens: Token[]): string {
+  return tokens
+    .map((token, i) => symbolOf(token) + (token.kind === 'sqrt' || i === tokens.length - 1 ? '' : ' '))
+    .join('')
 }
 
 export function Display(props: {
@@ -17,9 +38,7 @@ export function Display(props: {
   pending: boolean
 }) {
   const { tokens, result, message, pending } = props
-  const expression = tokens
-    .map((token) => (token.kind === 'number' ? token.text : symbols[token.op]))
-    .join(' ')
+  const expression = formatExpression(tokens)
   // The result line shows 0 until there is a result or a message, so it never empties while typing.
   const status = message ?? result ?? '0'
   const expressionRef = useRef<HTMLDivElement>(null)

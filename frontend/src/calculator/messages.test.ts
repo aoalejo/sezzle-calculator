@@ -16,6 +16,8 @@ describe('messageFor', () => {
     ['NOT_FOUND', 'Calculator service not found'],
     ['METHOD_NOT_ALLOWED', 'Request rejected by the server'],
     ['INTERNAL_ERROR', 'Server error. Try again.'],
+    ['NO_REAL_RESULT', 'No real result'],
+    ['INVALID_ROOT_DEGREE', 'Root degree must be a whole number of 2 or more'],
   ])('shows the text for %s', (code, text) => {
     expect(messageFor({ kind: 'error', code, message: 'server text' })).toBe(text)
   })
