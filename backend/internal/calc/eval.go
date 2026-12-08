@@ -68,7 +68,7 @@ func apply(op Op, a, b *big.Rat) (*big.Rat, bool, error) {
 	default:
 		return nil, false, fmt.Errorf("calc: unknown operation %q", op)
 	}
-	if !InRange(r) {
+	if !inRange(r) {
 		return nil, false, outOfRange(op)
 	}
 	return r, approx, nil

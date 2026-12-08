@@ -11,6 +11,8 @@ import (
 	"github.com/aoalejo/sezzle-calculator/backend/internal/calc"
 )
 
+// The frontend keypad stays well under both limits: frontend/src/calculator/keypad.ts
+// caps numbers at 10 digits and expressions at 32 operators.
 const (
 	maxBodyBytes = 16 << 10
 	maxDepth     = 64
