@@ -26,6 +26,15 @@ func TestParseNumber(t *testing.T) {
 		{"no fraction digits", "5.", InvalidNumber, ""},
 		{"leading zero", "01", InvalidNumber, ""},
 		{"empty", "", InvalidNumber, ""},
+		{"negative zero", "-0", 0, "0"},
+		{"negative zero with fraction", "-0.0", 0, "0"},
+		{"plus sign", "+1", InvalidNumber, ""},
+		{"lone minus", "-", InvalidNumber, ""},
+		{"two points", "1.2.3", InvalidNumber, ""},
+		{"leading space", " 1", InvalidNumber, ""},
+		{"trailing newline", "1\n", InvalidNumber, ""},
+		{"negative exponent", "1e-5", InvalidNumber, ""},
+		{"non-ASCII digit", "١", InvalidNumber, ""},
 		{"10^100", "1" + strings.Repeat("0", 100), NumberOutOfRange, ""},
 		{"10^100 minus one", strings.Repeat("9", 100), 0, ""},
 		{"10^-100", "0." + strings.Repeat("0", 99) + "1", 0, ""},
@@ -48,16 +57,6 @@ func TestParseNumber(t *testing.T) {
 	}
 }
 
-func TestParseNumberZeroEquality(t *testing.T) {
-	got, err := ParseNumber("0.000")
-	if err != nil {
-		t.Fatalf("ParseNumber(\"0.000\") error = %v", err)
-	}
-	if got.Cmp(new(big.Rat)) != 0 {
-		t.Errorf("ParseNumber(\"0.000\") = %s, want 0", got.RatString())
-	}
-}
-
 func TestInRange(t *testing.T) {
 	tests := []struct {
 		name string
@@ -68,6 +67,9 @@ func TestInRange(t *testing.T) {
 		{"negative ten to the minus 100", new(big.Rat).SetFrac(big.NewInt(-1), pow10(100)), true},
 		{"ten to the minus 101", new(big.Rat).SetFrac(big.NewInt(1), pow10(101)), false},
 		{"negative ten to the 100", new(big.Rat).SetInt(new(big.Int).Neg(pow10(100))), false},
+		{"ten to the 100 minus one", new(big.Rat).SetInt(new(big.Int).Sub(pow10(100), big.NewInt(1))), true},
+		{"ten to the minus 100", new(big.Rat).SetFrac(big.NewInt(1), pow10(100)), true},
+		{"negative ten to the minus 101", new(big.Rat).SetFrac(big.NewInt(-1), pow10(101)), false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -82,9 +84,9 @@ func assertKind(t *testing.T, err error, want Kind) {
 	t.Helper()
 	var calcErr *Error
 	if !errors.As(err, &calcErr) {
-		t.Fatalf("error = %v, want *Error with kind %d", err, want)
+		t.Fatalf("error = %v, want *Error with kind %v", err, want)
 	}
 	if calcErr.Kind != want {
-		t.Errorf("kind = %d, want %d (message: %s)", calcErr.Kind, want, calcErr.Msg)
+		t.Errorf("kind = %v, want %v (message: %s)", calcErr.Kind, want, calcErr.Msg)
 	}
 }

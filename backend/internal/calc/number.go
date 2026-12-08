@@ -27,10 +27,7 @@ func ParseNumber(literal string) (*big.Rat, error) {
 		}
 		return nil, &Error{Kind: InvalidNumber, Msg: msg}
 	}
-	x, ok := new(big.Rat).SetString(literal)
-	if !ok {
-		return nil, &Error{Kind: InvalidNumber, Msg: "not a plain decimal number"}
-	}
+	x, _ := new(big.Rat).SetString(literal) // cannot fail once the literal matches plainDecimal
 	if !InRange(x) {
 		return nil, &Error{Kind: NumberOutOfRange, Msg: "number must be zero or have a magnitude from 1e-100 up to below 1e100"}
 	}

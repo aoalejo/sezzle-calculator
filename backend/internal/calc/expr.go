@@ -7,7 +7,9 @@ import "math/big"
 // Expr is a number or an operation applied to two expressions.
 type Expr interface{ isExpr() }
 
-// Number is a literal operand.
+// Number is a literal operand. Value is never nil: the decoder builds it with
+// ParseNumber. Number and Operation implement Expr with value receivers, so
+// build and type-switch on values, not pointers.
 type Number struct {
 	Value *big.Rat
 }
