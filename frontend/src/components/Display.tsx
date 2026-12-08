@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { Op } from '../api/types'
 import type { Token } from '../calculator/tokens'
 
@@ -19,13 +20,22 @@ export function Display(props: {
     .map((token) => (token.kind === 'number' ? token.text : symbols[token.op]))
     .join(' ')
   const status = pending ? 'Calculating…' : (message ?? result ?? '')
+  const expressionRef = useRef<HTMLDivElement>(null)
+  const statusRef = useRef<HTMLDivElement>(null)
+
+  // Keep the end of long lines in view: the digit just typed, the last digits of a result.
+  useLayoutEffect(() => {
+    for (const el of [expressionRef.current, statusRef.current]) {
+      if (el) el.scrollLeft = el.scrollWidth
+    }
+  }, [expression, status])
 
   return (
     <div className="display">
-      <div className="display-expression" role="group" aria-label="expression">
+      <div className="display-expression" role="group" aria-label="expression" ref={expressionRef}>
         {expression}
       </div>
-      <div className="display-result" role="status" aria-live="polite">
+      <div className="display-result" role="status" aria-live="polite" ref={statusRef}>
         {status}
       </div>
     </div>

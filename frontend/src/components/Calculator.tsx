@@ -17,6 +17,7 @@ const KEYBOARD = new Map<string, Key>([
   ['-', { type: 'operator', op: 'subtract' }],
   ['*', { type: 'operator', op: 'multiply' }],
   ['x', { type: 'operator', op: 'multiply' }],
+  ['X', { type: 'operator', op: 'multiply' }],
   ['/', { type: 'operator', op: 'divide' }],
   ['Enter', { type: 'equals' }],
   ['=', { type: 'equals' }],
@@ -25,7 +26,16 @@ const KEYBOARD = new Map<string, Key>([
   ['Delete', { type: 'clear' }],
 ])
 
-const PREVENT_DEFAULT = new Set(['/', 'Enter', '='])
+const PREVENT_DEFAULT = new Set(['/', 'Enter'])
+
+function isEditable(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
 
 export function Calculator() {
   const [state, dispatch] = useReducer(reduce, initialState)
@@ -42,10 +52,13 @@ export function Calculator() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || isEditable(event.target)) return
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) return
       const key = KEYBOARD.get(event.key)
       if (!key) return
+      // Holding Enter must not resend after every failed response.
+      if (event.repeat && key.type === 'equals') return
       if (PREVENT_DEFAULT.has(event.key)) event.preventDefault()
       dispatch({ type: 'key', key })
     }

@@ -25,7 +25,7 @@ async function press(user: ReturnType<typeof userEvent.setup>, ...names: string[
 }
 
 async function expectStatus(text: string) {
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(text))
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe(text))
 }
 
 beforeEach(() => {
