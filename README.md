@@ -138,9 +138,10 @@ frontend 284 tests, 100 % lines and 97.4 % branches. Full report: [`docs/COVERAG
 - An "Ans" memory that keeps the full result for continued calculations, and carrying the
   "approximate" flag across requests.
 - Snapping float noise after roots to zero.
-- Accessibility polish: `role="alert"` for errors, a live region for the expression, labels that
-  include the visible digit (voice control).
-- Graceful shutdown, shared test helpers, parentheses.
+- Accessibility polish: `role="alert"` for errors and a live region for the expression, without
+  making screen readers announce the same text twice.
+- `√` after a result applying to that result (today it starts a new expression).
+- Parentheses.
 
 ## Project structure
 

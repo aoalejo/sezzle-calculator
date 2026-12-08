@@ -19,7 +19,8 @@ and P2; the P4 keys are under "Next steps" at the end.
 | root | `ˣ√` (degree first: `3 ˣ√ 8`) | none |
 | square root | `√` (prefix) | none |
 
-Every on-screen key is a `<button>` with an accessible name: "zero" to "nine", "decimal point",
+Every on-screen key is a `<button>` with an accessible name. Digit keys are named by their digit, "0"
+to "9", so a voice-control user says what they see (WCAG 2.5.3); the others are "decimal point",
 "toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace", "square root",
 "root", "power", "percent of".
 
