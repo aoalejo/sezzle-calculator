@@ -1,13 +1,15 @@
 import type { ErrorCode } from '../api/types'
 import type { Failure } from './tokens'
 
+export const EXPRESSION_TOO_LONG = 'Expression too long'
+
 const MESSAGES: Record<ErrorCode, string> = {
   DIVISION_BY_ZERO: 'Cannot divide by zero',
   RESULT_OUT_OF_RANGE: 'Result out of range',
   NO_REAL_RESULT: 'No real result',
   INVALID_ROOT_DEGREE: 'Root degree must be a whole number of 2 or more',
   NUMBER_OUT_OF_RANGE: 'Number out of range',
-  EXPRESSION_TOO_DEEP: 'Expression too long',
+  EXPRESSION_TOO_DEEP: EXPRESSION_TOO_LONG,
   INVALID_EXPRESSION: 'Invalid expression',
   INVALID_NUMBER: 'Invalid number',
   UNKNOWN_OPERATION: 'Operation not supported by the server',
