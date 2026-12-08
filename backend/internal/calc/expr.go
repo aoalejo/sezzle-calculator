@@ -33,13 +33,15 @@ const (
 	Subtract Op = "subtract"
 	Multiply Op = "multiply"
 	Divide   Op = "divide"
+
+	Percentage Op = "percentage"
 )
 
 // ParseOp reports whether s names one of the supported operations. The match is
 // exact and case-sensitive.
 func ParseOp(s string) (Op, bool) {
 	switch op := Op(s); op {
-	case Add, Subtract, Multiply, Divide:
+	case Add, Subtract, Multiply, Divide, Percentage:
 		return op, true
 	}
 	return "", false

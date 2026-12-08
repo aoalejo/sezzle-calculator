@@ -44,6 +44,9 @@ func apply(op Op, a, b *big.Rat) (*big.Rat, error) {
 			return nil, &Error{Kind: DivisionByZero, Op: Divide, Msg: "division by zero"}
 		}
 		r.Quo(a, b)
+	case Percentage:
+		r.Mul(a, b)
+		r.Quo(r, big.NewRat(100, 1))
 	default:
 		return nil, fmt.Errorf("calc: unknown operation %q", op)
 	}
