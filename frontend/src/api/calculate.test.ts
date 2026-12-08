@@ -146,18 +146,68 @@ describe('calculate', () => {
     await expect(pending).resolves.toEqual({ kind: 'unavailable' })
   })
 
-  it('aborts at once when the caller signal is already aborted', async () => {
+  it('returns unavailable at once when the caller signal is already aborted', async () => {
     const fetchMock = stubHangingFetch()
     const caller = new AbortController()
     caller.abort()
     await expect(calculate(sum, caller.signal)).resolves.toEqual({ kind: 'unavailable' })
-    const init = fetchMock.mock.calls[0][1]
-    expect(init.signal?.aborted).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('treats a 200 with a non-JSON body as unavailable', async () => {
+    stubFetchResponse(new Response('not json', { status: 200 }))
+    await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
+  })
+
+  it('treats a 422 with a non-JSON body as unavailable', async () => {
+    stubFetchResponse(new Response('<html>Unprocessable</html>', { status: 422 }))
+    await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
+  })
+
+  it('treats a 204 without a body as unavailable', async () => {
+    stubFetchResponse(new Response(null, { status: 204 }))
+    await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
+  })
+
+  it('treats a 302 without a body as unavailable', async () => {
+    stubFetchResponse(new Response(null, { status: 302 }))
+    await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
+  })
+
+  it('treats an expression with invalid digits as unavailable without calling fetch', async () => {
+    const fetchMock = stubFetchResponse(json(200, { result: '11' }))
+    const invalid: Expression = { kind: 'op', op: 'add', a: num('1e5'), b: num('2') }
+    await expect(calculate(invalid)).resolves.toEqual({ kind: 'unavailable' })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('clears its timer after a completed request', async () => {
     stubFetchResponse(json(200, { result: '11' }))
     await calculate(sum)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('clears its timer after a timeout', async () => {
+    stubHangingFetch()
+    const pending = calculate(sum)
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS)
+    await expect(pending).resolves.toEqual({ kind: 'unavailable' })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('clears its timer after the caller aborts', async () => {
+    stubHangingFetch()
+    const caller = new AbortController()
+    const pending = calculate(sum, caller.signal)
+    caller.abort()
+    await expect(pending).resolves.toEqual({ kind: 'unavailable' })
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('clears its timer after a network error', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))))
+    await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
     expect(vi.getTimerCount()).toBe(0)
   })
 

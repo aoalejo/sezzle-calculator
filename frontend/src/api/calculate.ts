@@ -30,12 +30,13 @@ function outcomeFrom(status: number, body: unknown): CalcOutcome {
 
 /** Sends an expression to the service; never throws, and reports every failure as an outcome. */
 export async function calculate(e: Expression, signal?: AbortSignal): Promise<CalcOutcome> {
+  if (signal?.aborted) return UNAVAILABLE
   const controller = new AbortController()
   const abort = () => controller.abort()
   const timer = setTimeout(abort, TIMEOUT_MS)
-  if (signal?.aborted) controller.abort()
   signal?.addEventListener('abort', abort)
   try {
+    // A serializer failure (invalid digits) is reported as unavailable on purpose, so calculate never throws.
     const response = await fetch('/api/v1/calculate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

@@ -38,7 +38,7 @@ describe('serialize', () => {
     expect(serialize(num('-42.5'))).toBe('{"expression":-42.5}')
   })
 
-  it.each(['', '1e5', '01', '.5', '1.2.3', '1..', 'NaN', 'Infinity', '+1', ' 1'])(
+  it.each(['', '-', '-.', '1e5', '01', '.5', '1.2.3', '1..', 'NaN', 'Infinity', '+1', ' 1'])(
     'throws on invalid digits %j',
     (digits) => {
       expect(() => serialize(num(digits))).toThrow(Error)
