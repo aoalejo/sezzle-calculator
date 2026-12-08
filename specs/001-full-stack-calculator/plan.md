@@ -13,7 +13,7 @@ A keypad calculator. The React frontend turns key presses into tokens, builds an
 with standard precedence and sends it to one Go endpoint, which validates the whole tree, evaluates
 it with exact rational arithmetic (`math/big.Rat`), rounds once and returns the result as a decimal
 string. Errors follow one JSON shape with a code per failure. Scope: P1 basic operations and P2
-validation and errors; P3 (Docker) and P4 (optional operations) are "Next steps" (Q47). The work is
+validation and errors; P3 (Docker) and P4 (optional operations) were deferred (Q47) and built after P1 and P2 merged. The work is
 split into parallel backend and frontend tracks that meet only at the contract.
 
 ## Technical Context
@@ -47,7 +47,7 @@ significant digits without invented zeros). Clock checkpoints in tasks.md.
 
 | Principle | Check | Status |
 |---|---|---|
-| I. Correctness before features | Only P1 and P2 are planned; P3 and P4 go to "Next steps" because the 4-hour budget is spent (Q47). The app works end to end after wave 2. | Pass |
+| I. Correctness before features | P1 and P2 are planned first; P3 and P4 wait until they are merged (Q47). The app works end to end after wave 2. | Pass |
 | II. Backend is the source of truth | The frontend only turns keys into a tree (precedence is grammar, not arithmetic) and shows the returned string. All arithmetic, validation and rounding live in Go. | Pass |
 | III. One explicit API contract | [contracts/http-api.md](contracts/http-api.md): endpoint, shapes, every error code and status, runnable `curl` examples with expected output. | Pass |
 | IV. Small, idiomatic, testable units | Go standard library only; pure `calc` package separate from `httpapi`; React function components, a typed API client, no global state library. | Pass |
@@ -147,8 +147,8 @@ files are grouped so that each track in tasks.md owns its own files.
    invented zeros (Q48, research R2).
 10. **CI and coverage**: a pinned GitHub Actions workflow on every PR; frontend thresholds enforced
     once the code exists; report committed in `docs/COVERAGE.md` (Q50, research R9).
-11. **Scope**: P3 and P4 are "Next steps", with the review's findings recorded for when they are
-    built (Q47, research R3 and R8).
+11. **Scope**: P3 and P4 were deferred, with the review's findings recorded for when they were
+    built (Q47, research R3 and R8); both were built after P1 and P2 merged (PRs #13–#15).
 
 ## Test plan
 

@@ -43,10 +43,12 @@ the `expression` wrapper does not count; maximum 64. Body: at most 16 KB (16 384
 ```
 
 `result` is a decimal string in plain notation without trailing zeros (`"0.3"`, `"-10.5"`, `"0"`).
-It is exact whenever the exact value is a terminating decimal, whatever its length, and no step went
-through `float64`. A non-terminating exact value is rounded to 10 significant digits, halves away
+It is exact whenever the exact value is a terminating decimal and no step went through `float64` or
+outgrew the exact budget: an intermediate value whose numerator and denominator together need more
+than 4096 bits is rounded to 256 bits (about 77 digits) and counts as approximate, so no request
+inside the limits can build huge exact values. A non-terminating exact value is rounded to 10 significant digits, halves away
 from zero, without replacing integer digits with zeros (from 10^10 up it is rounded to the nearest
-integer). A value that went through `float64` (most roots, non-integer or very large powers) is
+integer). A value that went through `float64` (most roots, non-integer or very large powers) or outgrew the budget is
 always rounded to 10 significant digits, so a large one ends in zeros: `10 ^ 17.5` →
 `"316227766000000000"`.
 

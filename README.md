@@ -32,7 +32,9 @@ cd frontend && npm install && npm run dev
 Tap the keys or type on the keyboard: digits, `.`, `+ - * /` (`x` also multiplies), `^`, `%`,
 Enter or `=`, Backspace, Escape to clear. `−` with no number open starts a negative number
 (`3 × − 2 = -6`); `±` toggles the sign of the number being typed. After a result, an operator
-continues from it. While a request is pending a braille spinner runs and only `C` works (it cancels).
+continues from it. While you type, a braille spinner runs on the result line; 3 s after your last key the
+app previews the result there (you can keep typing; `=` finishes the expression). While an `=` request
+is pending only `C` works (it cancels).
 
 | Assignment operation | Key | API `op` |
 |---|---|---|
@@ -94,8 +96,9 @@ The reasoning, with the alternatives rejected, is in [`docs/DECISIONS.md`](docs/
 - **Exact rationals (`math/big.Rat`) and one rounding at the end.** A terminating decimal is
   returned in full; a non-terminating one with 10 significant digits. Operands arrive as JSON
   numbers read from the raw text; results leave as strings so JavaScript never rounds them.
-- **Bounded work.** Body ≤ 16 KB, depth ≤ 64, every intermediate value within 10^±100, and powers
-  estimated before computing, so no request inside the limits takes noticeable CPU or memory.
+- **Bounded work.** Body ≤ 16 KB, depth ≤ 64, every intermediate value within 10^±100, powers
+  estimated before computing, and any value over 4096 bits rounded to 256 bits (then the result is
+  approximate), so no request inside the limits takes noticeable CPU or memory.
 - **Strict decoding.** A token-by-token JSON walk rejects unknown, duplicated or wrongly cased
   fields, `null`, strings as numbers and trailing data, with a code per problem.
 - **A keypad, not a form,** with a pure reducer and table tests for every transition
@@ -138,9 +141,13 @@ frontend 284 tests, 100 % lines and 97.4 % branches. Full report: [`docs/COVERAG
 - An "Ans" memory that keeps the full result for continued calculations, and carrying the
   "approximate" flag across requests.
 - Snapping float noise after roots to zero.
-- Accessibility polish: `role="alert"` for errors, a live region for the expression, labels that
-  include the visible digit (voice control).
-- Graceful shutdown, shared test helpers, parentheses.
+- Accessibility polish: `role="alert"` for errors and a live region for the expression, without
+  making screen readers announce the same text twice.
+- Exact cube and higher roots of large perfect powers (today only square roots are exact for them),
+  an operation name on the out-of-range error from the final rounding, and a JSON 404 for unknown
+  non-API paths when the UI is served from Go.
+- Parentheses.
+- A retro pocket-calculator look (CSS only).
 
 ## Project structure
 
@@ -160,7 +167,9 @@ Built with Claude Code using spec-driven development (GitHub Spec Kit): spec →
 implementation, with every design decision put to the author in `/grill-with-docs` rounds and four
 adversarial reviews (two of the spec, two of the plan) before any code. Implementation ran in
 parallel tracks: Haiku and Sonnet agents in separate git worktrees, one PR per track, each reviewed
-by a Sonnet agent and, for the API contract, errors and numbers, by the author.
+by a Sonnet agent and, for the API contract, errors and numbers, by the author. Before submission,
+two Opus agents reviewed the whole code, one against the assignment and one as a staff engineer;
+their findings (a CPU-heavy request, error messages cut off in the browser) were fixed.
 
 - Every prompt, verbatim: [`PROMPTS.md`](PROMPTS.md)
 - Every brief given to a subagent: [`docs/AGENT_BRIEFS.md`](docs/AGENT_BRIEFS.md)

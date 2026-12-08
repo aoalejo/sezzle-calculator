@@ -2,7 +2,7 @@
 
 How key presses become tokens, how tokens become an expression, and what the user sees. Every row is
 a test case for `frontend/src/calculator/keypad.ts`, `toExpression.ts` or `messages.ts`. Scope: P1
-and P2; the P4 keys are under "Next steps" at the end.
+and P2, plus the P4 keys in "Optional operations (P4)" at the end.
 
 ## Keys
 
@@ -19,11 +19,12 @@ and P2; the P4 keys are under "Next steps" at the end.
 | root | `ˣ√` (degree first: `3 ˣ√ 8`) | none |
 | square root | `√` (prefix) | none |
 
-Every on-screen key is a `<button>` with an accessible name: "zero" to "nine", "decimal point",
+Every on-screen key is a `<button>` with an accessible name. Digit keys are named by their digit, "0"
+to "9", so a voice-control user says what they see (WCAG 2.5.3); the others are "decimal point",
 "toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace", "square root",
 "root", "power", "percent of".
 
-The result line shows `0` until a calculation returns a result or a message, so it never empties while the user types (and it returns to `0` when a new expression starts after a
+The result line shows `0` when nothing has been typed. While the user types it shows the braille spinner; 3 s after the last key, if the expression is complete and has an operation, the app asks the service for a **preview** and shows its value (or the error message `=` would show) on the result line; if the service cannot be reached it shows "Service unavailable. Try again.". A lone number needs no request and shows as typed; an incomplete expression keeps the spinner. A preview does not end the expression: the next key clears it, cancels a preview request in flight and restarts the wait. `=` behaves as before and takes precedence.
 result); typed keys appear on the expression line.
 
 Focus rules: a mouse click does not move focus to a key (`mousedown` default prevented). The global
@@ -90,7 +91,8 @@ Precedence climbing over the tokens:
 | 1 | `+` `−` | left |
 | 2 | `×` `÷` | left |
 
-A negative number is one token, so `3 × -2` is `multiply(3, -2)`. Examples:
+A negative number is one token, so `3 × -2` is `multiply(3, -2)`, and `− 2 ^ 2` is `power(-2, 2)` = `4`:
+the `−` belongs to the typed number, as the display shows (`-2 ^ 2`). Examples:
 
 | Keys | Expression |
 |---|---|
@@ -129,9 +131,10 @@ different versions).
 ## Optional operations (P4)
 
 `^` and `% of` behave like the other operators. `√` is a prefix: accepted with no tokens, after an
-operator or after another `√`, ignored after a number; `−` after it starts a negative number; any
+operator or after another `√`; after a number it applies to that number (`1 6 √` becomes `√16`, and
+the number stays open); `−` after it starts a negative number; any
 other operator after it is ignored; it counts toward the 32-operator cap; backspace drops it; `=`
-after it shows "Complete the expression"; in `result` it starts a new expression. Grouping: level 2
+after it shows "Complete the expression"; in `result` it applies to the result (`√` then the result). Grouping: level 2
 gains `% of`; level 3 holds `^` and `ˣ√`, grouping from the right; `√` builds `root(2, x)` and binds
 to the next number or `√`. Messages: `NO_REAL_RESULT` → "No real result", `INVALID_ROOT_DEGREE` →
 "Root degree must be a whole number of 2 or more".

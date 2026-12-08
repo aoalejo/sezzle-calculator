@@ -759,3 +759,183 @@ Try to break it in a temporary worktree (`git worktree add /tmp/<unique-dir> ori
 
 Output: a verdict (approve, approve with nits, request changes), then numbered findings, most severe first, with severity, file:line, the failing input and observed output, and the fix. Under 450 words.
 ````
+
+## 40–49. Final reviews, nits and last changes
+
+### 40. Review of PR #16, docs (Sonnet, prompt #32)
+
+````text
+You are the reviewer for PR https://github.com/aoalejo/sezzle-calculator/pull/16 (branch `docs/readme-and-coverage`) of a take-home full-stack calculator (Go API + React/TypeScript keypad). It is the final documentation PR before submission. Read only: do not edit files, commit, push or comment on GitHub. See the change with `git fetch -q origin && git diff origin/main...origin/docs/readme-and-coverage` and read files with `git show origin/docs/readme-and-coverage:<path>`.
+
+The reviewers of the assignment will read the README first, so check that what it says matches the code on `origin/main`:
+1. `README.md`: every command, key, operation name, error code, HTTP status, limit (16 KB body, depth 64, 10^±100 range, 10 significant digits) and example agrees with `backend/` and `frontend/src/` on `origin/main` and with `specs/001-full-stack-calculator/contracts/http-api.md` and `contracts/keypad.md`. The five `curl` examples and their expected bodies/statuses must match what the server returns: start it with `cd backend && go run ./cmd/server` in the background (from a checkout of `origin/main`, for example `git worktree add /tmp/<unique> origin/main`), run each example, compare, then stop the server and remove the worktree.
+2. `docs/COVERAGE.md` and the coverage numbers in the README agree with each other.
+3. `frontend/vite.config.ts` thresholds: valid Vitest 3 syntax, and `npm run coverage` passes with them (run `npm ci` first in your worktree's `frontend/`).
+4. Internal consistency: README, `docs/AI_USAGE.md` (reviewer per PR #1–#15, timeline), `docs/DECISIONS.md`, `CLAUDE.md`, `PROMPTS.md`, `specs/.../tasks.md`. Flag contradictions (for example, a scope line that says something was not built when it was, PR numbers that do not match `gh pr list --state all`, a timeline that does not add up).
+5. Broken relative links in the changed Markdown files.
+6. Anything private: e-mail addresses, absolute home paths, tokens.
+
+Do not comment on writing style unless it makes something wrong or ambiguous. Output: a list of findings, each with file:line, what is wrong, the evidence, and the fix; mark each as blocking or nit. If there is nothing blocking, say so plainly. Under 400 words.
+````
+
+### 41. Whole-code review against the assignment (Opus, prompt #34)
+
+````text
+You are an adversarial reviewer playing the hiring team that will grade this take-home: a full-stack calculator (React + TypeScript keypad frontend, Go REST backend) submitted to Sezzle. Review the whole repository against the assignment. Read only: do not edit files, commit, push, or comment on GitHub.
+
+Repo: the current working directory. Review the code on `origin/main` (run `git fetch -q origin`; the working tree is on `main`, which matches it). The assignment is `challenge/ASSIGNMENT.md` (git-ignored, read it from disk); it is the grading source of truth. The project's own rules are in `CLAUDE.md` and `.specify/memory/constitution.md`; the design is in `specs/001-full-stack-calculator/` (spec, plan, `contracts/http-api.md`, `contracts/keypad.md`), `docs/DECISIONS.md` and `docs/adr/`. A docs PR not yet merged (https://github.com/aoalejo/sezzle-calculator/pull/16, branch `origin/docs/readme-and-coverage`) adds the README, `docs/COVERAGE.md`, `docs/AI_USAGE.md` and `PROMPTS.md`; read those with `git show origin/docs/readme-and-coverage:<path>` and treat them as part of the submission.
+
+Go through every requirement, deliverable and evaluation criterion in the assignment and answer, with evidence (file:line, a command and its output): is it met, partially met, or missing? Pay particular attention to:
+- Each required and optional operation working end to end, and the error cases the assignment names (division by zero, invalid input, and anything else it lists) returning clear errors that the UI shows.
+- Deliverables: README contents the assignment asks for, how to run each part, tests and how to run them, coverage, prompts shared, anything about AI usage, Docker if mentioned.
+- Anything a grader would trip on in the first five minutes: a command in the README that fails as written, a confusing UI behaviour, a missing file, an inconsistency between the README and the app.
+
+You may run things. Backend: `cd backend && go test ./...`, and the server with `PORT=8097 go run ./cmd/server` (port 8080 is taken by another process; stop your server when done). Frontend: work in a copy so you do not touch the user's `node_modules`: `git worktree add /tmp/review-assign-$$ origin/main`, then `npm ci && npm test && npm run build` in its `frontend/`, and remove the worktree at the end (`git worktree remove --force <path>`). Use `curl` against your server for the API.
+
+Already known and documented as limitations or next steps (report them only if you think the grader would consider one a failure of a requirement, and say why): continuing from a rounded result reuses the 10 shown digits; float-based roots/non-integer powers show 10 significant digits and can leave tiny cancellation noise; no parentheses; no "Ans" memory; accessibility polish (`role="alert"`, expression live region, labels including the digit); graceful shutdown; shared test helpers; small pruning items; `√` pressed after a result starts a new expression; the Docker image build has not been verified on this machine yet.
+
+Output, under 600 words: (1) a requirement-by-requirement table: requirement, status (met / partial / missing), evidence; (2) findings ranked by how much they would cost in grading, each with file:line, what is wrong, evidence, the smallest fix, and severity (blocking / should-fix / nit). Do not pad with praise; if something is fine, the table says so.
+````
+
+### 42. Whole-code staff-engineer review (Opus, prompt #34)
+
+````text
+You are a staff engineer doing an adversarial, whole-codebase review of a take-home full-stack calculator before it is submitted: Go REST backend (`backend/`, stdlib only, exact `math/big.Rat` arithmetic) and a React 19 + TypeScript + Vite keypad frontend (`frontend/`). Read only: do not edit files, commit, push, or comment on GitHub.
+
+Repo: the current working directory; review `origin/main` (run `git fetch -q origin`; the working tree is on `main`, which matches it). Design and intended behaviour: `specs/001-full-stack-calculator/contracts/http-api.md` (API contract and error catalog), `contracts/keypad.md` (keypad grammar and UI rules), `spec.md`, `plan.md`, `research.md`, `docs/DECISIONS.md`, `docs/adr/0001-exact-rational-arithmetic.md`. Project rules: `CLAUDE.md`.
+
+Read all production code and tests: `backend/cmd/server`, `backend/internal/calc`, `backend/internal/httpapi`, `frontend/src/api`, `frontend/src/calculator`, `frontend/src/components`, plus `Dockerfile`, `docker-compose.yml`, `.github/workflows/`. Look for, in this order:
+1. Correctness bugs: wrong results, wrong rounding (the rule: a terminating exact value in full; otherwise 10 significant digits, halves away from zero, never fewer than the integer digits; approximate float-derived results always 10 significant digits), range checks (0 or 10^-100 ≤ |x| < 10^100 at every step), power/root edge cases (negative bases, even roots of negatives, `0^0`, `0` to a negative power, huge exponents, degree 0 or fractional degrees), decoder strictness (duplicate keys, case, `null`, exponents, `-0`, leading zeros, trailing data, depth 64, 16 384-byte limit), error status/code mismatches with the contract, the frontend keypad reducer's transitions, precedence and grouping (`^` and `ˣ√` from the right, prefix `√`), serialization of digits without going through a JS number, the `requestId`/abort/5 s timeout logic, stale responses after `C`.
+2. Robustness and security: unbounded CPU or memory from a request inside the limits (try to construct one and time it), panics, header handling, static file serving in `cmd/server` (path traversal, directory listing, methods), the Docker image.
+3. Contract drift: anything the code does that the contracts say otherwise, or vice versa.
+4. Test quality: assertions that cannot fail, mocks that hide real behaviour, flaky timing, important behaviour with no test.
+5. Maintainability: only things a senior reviewer would actually ask to change, not style preferences.
+
+Prove what you claim. Backend: `cd backend && go test ./...`; write throwaway Go tests or programs only under `/tmp` (never in the repo); run the server with `PORT=8098 go run ./cmd/server` (port 8080 is taken; stop it when done) and probe with `curl`, timing slow requests. Frontend: use a separate checkout so you do not touch the user's `node_modules`: `git worktree add /tmp/review-staff-$$ origin/main`, `npm ci && npm test` in its `frontend/`, and remove it at the end with `git worktree remove --force <path>`.
+
+Already known and documented (skip unless you think the documented trade-off is wrong, and say why): continuing from a rounded result reuses the 10 shown digits; float results for roots/non-integer powers can leave tiny cancellation noise; no parentheses or "Ans"; accessibility polish (`role="alert"`, expression live region, labels including the digit); graceful shutdown; duplicated test helpers between `calculate.test.ts` and `Calculator.test.tsx`; small dead branches guarded by tests (`statusFor` fallback, `Kind.String`, unreachable `default:` cases); `√` after a result starts a new expression; Docker image build not yet verified.
+
+Output, under 700 words: findings ranked by severity (blocking / should-fix / nit), each with file:line, what is wrong, the evidence (the input, the command and its actual output), and the smallest fix. Say plainly if an area is clean. No praise padding.
+````
+
+### 43. Backend nits track (Sonnet in a worktree, prompt #33)
+
+````text
+You implement a small cleanup track **api-nits** on the Go backend of a calculator (stdlib only). First run `git fetch -q origin && git checkout -B feat-api-nits origin/main` in your worktree. Touch only files under `backend/`. Do not push or open PRs; do not edit `specs/`, `docs/` or the README. `go.mod` says `go 1.22`: use nothing newer.
+
+Read first: `CLAUDE.md`, `backend/cmd/server/main.go` and `main_test.go`, `backend/internal/httpapi/decode.go` and `decode_test.go`, `backend/internal/calc/number.go` and `eval.go`.
+
+Tasks, one commit each, test first where behaviour changes:
+
+1. Graceful shutdown in `cmd/server`: on SIGINT or SIGTERM, stop accepting connections and let in-flight requests finish, within 10 s (`signal.NotifyContext`, `srv.Shutdown`). Keep `main` thin: move the loop into a function such as `serve(ctx context.Context, srv *http.Server, ln net.Listener) error` that returns nil after a clean shutdown (treat `http.ErrServerClosed` as clean) and the error otherwise. Test it with a listener on `127.0.0.1:0`: a request in flight when the context is cancelled still completes (a handler that blocks on a channel you release after cancelling), and `serve` then returns nil. Log one line when shutting down. Commit `feat(server): shut down gracefully on SIGINT and SIGTERM`.
+2. `decode.go` (around line 179): the message `op must be a string` becomes `"op" must be a string`, built with `%q` like its siblings (`"a" must be a number or an operation ...`). Check every message in `decode.go` quotes field names the same way. Update the tests that assert it. Commit `fix(httpapi): quote the field name in the op type message`.
+3. `decode_test.go`: `TestStringOperandMessage` (around line 109) duplicates the table row around line 65 and only adds a check of the "for example ..." suffix. Fold that check into the table test (a `wantMessage` or `wantSuffix` field on the rows that need it) and delete the separate test. Commit `test(httpapi): fold the string operand message check into the table`.
+4. `calc/number.go`: `InRange` is exported but used only inside package `calc`; make it unexported (`inRange`) and update its callers and tests. Add a one-line comment next to the 16 384-byte and depth-64 limits in `httpapi/decode.go`, and next to the plain-number pattern in `calc/number.go`, naming where the frontend mirrors them (`frontend/src/calculator/keypad.ts` caps the keypad at 10 digits per number and 32 operators; `frontend/src/api/serialize.ts` checks the same number pattern). Commit `refactor(calc): unexport inRange and note the frontend mirrors`.
+
+Rules: after each task, from `backend/`: `gofmt -l .` prints nothing; `go vet ./...` and `go test ./...` pass. Run `go test -cover ./...` before you start and at the end; no package's coverage may drop (`cmd/server` is about 83.8 %). Conventional Commits; end each message with a blank line and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never skip git hooks. No comments that restate code; no comments referencing decision IDs.
+
+Reply with: your branch name (`feat-api-nits`), the commit hashes and messages, `go test -cover ./...` before and after, and anything you had to guess.
+````
+
+### 44. Frontend nits track (Sonnet in a worktree, prompt #33)
+
+````text
+You implement a small cleanup track **ui-nits** on the React 19 + TypeScript + Vite frontend of a keypad calculator. First run `git fetch -q origin && git checkout -B feat-ui-nits origin/main` in your worktree, then `cd frontend && npm ci`. Touch only files under `frontend/src/` (and `frontend/vite.config.ts` only for task 2's coverage exclude). Do not push or open PRs; do not edit `specs/`, `docs/` or the README.
+
+Read first: `CLAUDE.md`, `frontend/src/components/Keypad.tsx`, `Keypad.test.tsx`, `Calculator.tsx`, `Calculator.test.tsx`, `Calculator.css`, `frontend/src/api/calculate.test.ts`, `frontend/src/calculator/keypad.ts`, `messages.ts`, `frontend/src/test/setup.ts`, `frontend/src/test/smoke.test.tsx`, `frontend/vite.config.ts`.
+
+Tasks, one commit each:
+
+1. Flaky test check. A reviewer once saw `Calculator.test.tsx` "clears the display and aborts the request when clear is pressed while pending" fail in one of three runs (before the display started showing `0` when empty; the assertion has changed since). Run `npx vitest run src/components/Calculator.test.tsx` 10 times in a loop and record the results. If any run fails, make it deterministic: await the expected state (`findBy…`, `waitFor`) instead of asserting synchronously after the click, and check the other tests that assert right after a pending request resolves or is cancelled. If all 10 pass, make no commit for this task and report the results. Commit (only if needed) `test(ui): make the cancel test deterministic`.
+2. Shared fetch helpers for tests. `calculate.test.ts` and `Calculator.test.tsx` each define a `json(...)` Response builder (they differ: one sets `Content-Type`) and a never-resolving fetch that rejects on abort (`stubHangingFetch` / `abortableRequest`; the first also handles an already-aborted signal). Move one version of each into `frontend/src/test/fetch.ts`: `jsonResponse(body: unknown, status = 200)` that sets `Content-Type: application/json`, and `hangingFetch(url, init)` that rejects with an `AbortError` `DOMException` when the signal aborts, immediately if it is already aborted. Use them from both files. Make sure `src/test/**` is excluded from coverage. Commit `test(ui): share the fetch helpers`.
+3. Prune. `keypad.ts` exports `MAX_DIGITS` with no importers: drop the `export`. `HINT_TOO_LONG` in `keypad.ts` is the same text as `MESSAGES.EXPRESSION_TOO_DEEP` in `messages.ts`: keep one source (import it in one direction, no import cycle); tests keep asserting the user-visible text. Delete `src/test/smoke.test.tsx` if every check in it is already covered by `Calculator.test.tsx` or `Keypad.test.tsx` (name the covering test in your reply). Commit `refactor(ui): drop unused exports and the duplicate hint`.
+4. Label in Name (WCAG 2.5.3). The digit keys show `7` but their accessible name is `seven`, so a voice-control user who says "click 7" misses. Make each digit key's accessible name its visible digit (`0`…`9`); keep the descriptive names of all other keys (`add`, `square root`, `clear`, …). Update `Keypad.test.tsx`, `Calculator.test.tsx` and any helper that presses keys by name. The CSS selects the wide zero key with `button[aria-label='zero']`; select it in a way that does not depend on its accessible name (for example a `className` set from the key spec). Commit `fix(ui): name digit keys by their visible digit`.
+
+Rules: after each task, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test`, `npm run coverage` (its thresholds must keep passing) and `npm run build` pass. Conventional Commits; end each message with a blank line and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never skip git hooks. Function components; no comments that restate code.
+
+Reply with: your branch name (`feat-ui-nits`), the commit hashes and messages, the 10 runs' results from task 1, the `npm run coverage` summary, and anything you had to guess.
+````
+
+### 45. Review of PR #17 (Sonnet, prompt #33)
+
+````text
+You are the code reviewer for PR https://github.com/aoalejo/sezzle-calculator/pull/17 (branch `feat/api-nits`) of a take-home calculator (Go backend, stdlib only, `go 1.22` in go.mod). Read only: do not edit files, commit, push or comment on GitHub. See the change with `git fetch -q origin && git diff origin/main...origin/feat/api-nits`; read files with `git show origin/feat/api-nits:<path>`.
+
+The PR adds graceful shutdown to `backend/cmd/server/main.go` (`run`, `serve`), quotes the field name in decode.go's `"op" must be a string` message, folds a duplicated decoder test into the table, unexports `calc.InRange`, and adds comments that the frontend mirrors some limits.
+
+Check:
+1. `serve`/`run` correctness: does an in-flight request really complete after cancellation; is every `srv.Serve` error path handled; can `serve` block forever (for example if `Shutdown` times out, or if `Serve` returns an error that is not `ErrServerClosed` after the context is cancelled); are the server timeouts (`ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout`) and `STATIC_DIR`/`PORT` behaviour unchanged; does the Docker image's entrypoint still work (`Dockerfile` at the repo root).
+2. The new tests in `cmd/server/main_test.go`: do they prove what they claim, can they flake (timing, ports — they should listen on `127.0.0.1:0`), do they leak goroutines or listeners. Run `cd backend && go test -race -count=20 ./cmd/server/` in a worktree of the branch (`git worktree add /tmp/<unique> origin/feat/api-nits`; remove it at the end with `git worktree remove --force`).
+3. That the decode message change matches `specs/001-full-stack-calculator/contracts/http-api.md` and the README on branch `origin/docs/readme-and-coverage` (anything quoting the old text?).
+4. `gofmt -l .`, `go vet ./...`, `go test -cover ./...` on the branch.
+
+Output: findings with file:line, evidence and the fix, each marked blocking or nit, and a verdict (approve / approve with nits / request changes). Under 300 words.
+````
+
+### 46. Review of PR #18 (Sonnet, prompt #33)
+
+````text
+You are the code reviewer for PR https://github.com/aoalejo/sezzle-calculator/pull/18 (branch `feat/ui-nits`) of a take-home keypad calculator (React 19 + TypeScript + Vite, Vitest + Testing Library). Read only: do not edit files, commit, push or comment on GitHub. See the change with `git fetch -q origin && git diff origin/main...origin/feat/ui-nits`; read files with `git show origin/feat/ui-nits:<path>`.
+
+The PR renames the digit keys' accessible names from `zero`…`nine` to `0`…`9` (WCAG 2.5.3 Label in Name), styles the wide zero key by class instead of `button[aria-label='zero']`, moves the duplicated test fetch helpers into `frontend/src/test/fetch.ts`, stops exporting `MAX_DIGITS`, and gives the "Expression too long" text one source in `messages.ts`.
+
+Check:
+1. The accessible-name change: every key still has a unique, sensible name; nothing in the app, CSS or tests still depends on the old names (`git grep` the branch for `'zero'`, `'seven'`, `aria-label=` etc.); the physical keyboard mapping in `Calculator.tsx` is unaffected; the zero key still spans two columns (compare `Calculator.css` before and after). The keypad contract `specs/001-full-stack-calculator/contracts/keypad.md` says the names are "zero" to "nine": note it so the docs PR updates it.
+2. The shared helpers: `hangingFetch` really rejects with an `AbortError` on abort and immediately when already aborted; the tests that used the old helpers still test the same thing (no assertion weakened, nothing that can no longer fail). One helper used to set `Content-Type: application/json; charset=utf-8` and now sets `application/json`: does any test depend on that header (look at `frontend/src/api/calculate.ts`, which may check the response's content type)?
+3. The prune: no import cycle between `keypad.ts` and `messages.ts`; user-visible text unchanged.
+4. Run, in a worktree of the branch (`git worktree add /tmp/<unique> origin/feat/ui-nits`, then `cd frontend && npm ci`): `npm run lint`, `npx tsc -b`, `npm test` three times, `npm run coverage`, `npm run build`. Remove the worktree at the end with `git worktree remove --force`.
+
+Output: findings with file:line, evidence and the fix, each marked blocking or nit, and a verdict (approve / approve with nits / request changes). Under 300 words.
+````
+
+### 47. Review of PR #19 (Sonnet, prompt #35)
+
+````text
+You are the code reviewer for PR https://github.com/aoalejo/sezzle-calculator/pull/19 (branch `fix/ui-messages`) of a take-home keypad calculator (React 19 + TypeScript + Vite). Read only: do not edit files, commit, push or comment on GitHub. See the change with `git fetch -q origin && git diff origin/main...origin/fix/ui-messages` (three files: `frontend/src/components/Display.tsx`, `Display.test.tsx`, `Calculator.css`).
+
+The bug: the result line is `white-space: nowrap; overflow-x: auto` at 2rem, and `Display.tsx` scrolls it to its end so long numbers show their last digits; error messages got the same treatment, so `Cannot divide by zero` showed as `ot divide by zero`. The fix adds a `display-message` class when a message is shown, which wraps the text at 1.25rem.
+
+Check: the class is applied only for messages (not results, not `0`, not while pending); the CSS selector wins over `.display-result` (specificity and order); wrapped messages cannot make the page scroll horizontally or overflow the card at 375 px; the scroll-to-end effect is harmless for a wrapped message; the `aria-live`/`role="status"` semantics are unchanged; the new test can fail if the class is missing. Also check whether the open PR https://github.com/aoalejo/sezzle-calculator/pull/18 (`origin/feat/ui-nits`, which also edits `Calculator.css` and `Display`-adjacent files) will conflict textually with this one: run `git merge-tree --write-tree origin/feat/ui-nits origin/fix/ui-messages` (or a trial merge in a throwaway worktree under /tmp, removed afterwards) and report.
+
+Output: findings with file:line, evidence and fix, each blocking or nit, and a verdict. Under 200 words.
+````
+
+### 48. `√` after a number (Sonnet in a worktree, prompt #36)
+
+````text
+You change one keypad rule in a React + TypeScript calculator. You have about 10 minutes. First run `git fetch -q origin && git checkout -B feat-ui-sqrt origin/feat/ui-nits` in your worktree, then `cd frontend && npm ci`. Touch only `frontend/src/calculator/keypad.ts`, `frontend/src/calculator/keypad.test.ts` and, if a component test needs it, `frontend/src/components/Calculator.test.tsx`. Do not push or open PRs; do not edit `specs/` or `docs/`.
+
+Today, pressing `√` right after a number is ignored (see `keypad.ts`, the `sqrt` key handling, around line 130; a test in `keypad.test.ts` around line 179 pins that), so `1 6 √ =` shows `16`, which reads like √16 = 16. The author decided: **`√` applies to the number already typed.**
+- Tokens `[…, number]` (a number being typed) become `[…, sqrt, number]`, with the same number token, still open, so a following digit keeps extending it and `⌫` behaves as it does for any `√` token (read how `⌫` removes a `sqrt` token today and keep that consistent).
+- After a result is shown, `√` wraps the result the same way (the result becomes the number under the root), just as an operator after a result continues from it today. Read how operators continue from a result (`frozen` numbers) and reuse that.
+- If the number is already directly preceded by `√`, follow whatever the current rules allow for consecutive prefix `√` (if `√ √ 16` can be typed today, wrapping again nests; if not, ignore the key).
+- `√` still counts toward the operator cap; at the cap the key is ignored with the same hint as other operators.
+- `√` with no number open behaves as today (prefix).
+
+Tests first: update the pinned test and add table rows for: `1 6 √` → tokens show `√16` and `=` sends `root(2, 16)` (check with `toExpression` the way other tests do); a digit after the wrap extends the number; `⌫` after the wrap; `√` after a result; `√` at the operator cap. Then implement.
+
+After the change, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test`, `npm run coverage` (thresholds pass) and `npm run build`. One commit: `feat(keypad): apply √ to the number just typed`, ending with a blank line and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never skip git hooks. No comments that restate code.
+
+Reply with: the commit hash, the exact rules you implemented (including consecutive `√` and `⌫`), test counts, and anything you had to guess.
+````
+
+### 49. Preview after a pause (Sonnet in a worktree, prompt #37)
+
+````text
+You add one feature to a React 19 + TypeScript keypad calculator. Hard limit: about 9 minutes, so keep it small and get it green. First run `git fetch -q origin && git checkout -B feat-ui-preview origin/feat/ui-nits && git merge -q --no-edit origin/fix/ui-messages` in your worktree (the merge is clean), then `cd frontend && npm ci`. Touch only `frontend/src/components/Calculator.tsx`, `Display.tsx`, `Calculator.test.tsx`, `Display.test.tsx`. Do not touch `frontend/src/calculator/keypad.ts` (the reducer) or the API client. Do not push or open PRs.
+
+Read first: `frontend/src/components/Calculator.tsx` (how `=` builds the expression with `toExpression`, calls `calculate` from `../api/calculate`, and uses a request id), `Display.tsx` (the result line shows `message ?? result ?? '0'`, and `<Spinner/>` plus a visually-hidden "Calculating…" while pending), `Spinner.tsx`, and the tests.
+
+Feature (the author's decision): **while the user is typing, the result line shows the braille spinner instead of `0`, and 3 seconds after the last key the app calculates a preview of the current expression and shows it on the result line.**
+- Empty display (no tokens): still `0`.
+- Tokens present, state not pending, no result and no message: the result line shows `<Spinner/>` (aria-hidden, no "Calculating…" text) until a preview arrives.
+- Preview: 3000 ms (`PREVIEW_DELAY_MS`) after the last change of the tokens, if `toExpression(tokens)` succeeds and contains at least one operation (not a lone number), call `calculate` with its own `AbortController`. On `ok`, show the value on the result line (same place and style as a result). On a service error, show that error's message (the same text `=` would show, via the existing message mapping). On `unavailable`, keep the spinner. If `toExpression` fails (incomplete expression), do nothing: the spinner stays.
+- The preview never changes the reducer state: it lives in component state (`preview: { text: string, isMessage: boolean } | null`). Any change of the tokens clears the preview, aborts an in-flight preview request and restarts the 3 s timer. `C`, `=` and unmount also abort it and clear the timer. After `=` (pending, result, error), the existing behaviour is unchanged and takes precedence over the preview.
+- The display's `display-message` class (wrapping) applies when the preview is a message.
+
+Tests (Vitest fake timers with `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`, `fetch` mocked like the existing tests): spinner shows while typing; no request before 3 s; after 3 s of `2 + 3` a request is sent and `5` shows; typing again before 3 s sends nothing and restarts the wait; a key after a preview clears it (spinner again); an incomplete expression (`2 +`) sends nothing; a previewed `5 ÷ 0` shows "Cannot divide by zero"; `=` still works as before. Restore real timers after each test. Update existing tests that expected `0` while typing.
+
+Checks from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test`, `npm run coverage` (thresholds must pass), `npm run build`. One commit: `feat(ui): preview the result 3 s after the last key, with the spinner while typing`, ending with a blank line and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Never skip git hooks. No comments that restate code.
+
+Reply with the commit hash, test counts, and anything you had to guess. If you cannot get it green in time, reply with what is failing instead of committing.
+````

@@ -63,3 +63,21 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 - **Context:** P3 (Docker) and P4 (optional operations) had been cut to "Next steps" (Q47) because the 4-hour budget was spent. With P1 and P2 merged and time left before the deadline, the author asked to build them, in that order, followed by the review nits.
 - **Decision:** P3 serves the built frontend from the Go server when `STATIC_DIR` is set (one image, `docker compose up --build`). P4 adds `power`, `root` and `percentage` with every finding of the plan review: work bounded before computing (magnitude estimate from the exact `a − 1`, exact powers only under a size budget), results that went through `float64` always rounded to 10 digits, and the exponent's parity taken from the exact integer. The timeline in `docs/AI_USAGE.md` shows the time this took beyond the 4-hour budget.
 - **Rejected:** leaving both in "Next steps" (the author preferred to deliver them while time remained).
+
+## Bounding exact values (staff-engineer review)
+
+- **Context:** the exact-power budget (4096 bits) applied per power, so a 14.6 KB request multiplying 248 exact powers took about 5 s of CPU and returned a 151 KB result.
+- **Decision (author, Q51):** after every operation, a value whose numerator and denominator need more than 4096 bits together is rounded to 256 bits and the result is approximate (10 significant digits). The same request takes about 12 ms.
+- **Rejected:** a request-wide budget for powers only (leaves long chains of other operations unbounded and the rule harder to explain).
+
+## Keypad: `√` after a number, and `− 2 ^ 2`
+
+- **Decision (author, Q52):** `√` pressed after a number applies to that number (`1 6 √` → `√16`); after a result it applies to the result. Before, it was ignored and `1 6 √ =` showed `16`.
+- **Decision (author, Q53):** `− 2 ^ 2` is `4`: the `−` that starts a number is part of the typed number, as the display shows. Documented in the keypad contract rather than changing the grammar.
+- **Rejected:** a hint ("Press √ before the number"); parsing `−` as negating the whole power.
+
+## Keypad: preview after a pause
+
+- **Decision (author):** while the user types, the result line shows the braille spinner instead of `0`, and 3 s after the last key the app previews the current expression's result there.
+- **Detail (agent's proposal, kept):** the preview does not end the expression the way `=` does, so a pause never changes precedence (`2 + 3`, pause, `× 4` is still `2 + 3 × 4`); any key clears it and cancels a preview request in flight.
+- **Rejected:** showing `0` until `=` (looked like the input was not registered); auto-pressing `=` after the pause (would continue from the result and change precedence).
