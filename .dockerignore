@@ -1,0 +1,11 @@
+**/node_modules
+frontend/dist
+frontend/coverage
+backend/coverage.out
+.git
+.github
+.claude
+challenge
+specs
+docs
+*.md
