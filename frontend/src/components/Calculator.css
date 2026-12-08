@@ -30,11 +30,16 @@
 
 .display-expression {
   font-size: 0.95rem;
+  line-height: 1.5;
+  min-height: 1.5em;
   opacity: 0.7;
 }
 
 .display-result {
   font-size: 2rem;
+  line-height: 1.25;
+  /* Keeps the line, and the keypad below it, in place while it is empty. */
+  min-height: 1.25em;
   font-weight: 600;
 }
 

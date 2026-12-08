@@ -16,12 +16,11 @@ export function Display(props: {
   pending: boolean
 }) {
   const { tokens, result, message, pending } = props
-  const typed = tokens
+  const expression = tokens
     .map((token) => (token.kind === 'number' ? token.text : symbols[token.op]))
     .join(' ')
-  // An empty calculator shows 0 where typed numbers appear, in the same font.
-  const expression = typed === '' && result === null && message === null ? '0' : typed
-  const status = pending ? 'Calculating…' : (message ?? result ?? '')
+  // The result line shows 0 until there is a result or a message, so it never empties while typing.
+  const status = pending ? 'Calculating…' : (message ?? result ?? '0')
   const expressionRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
 

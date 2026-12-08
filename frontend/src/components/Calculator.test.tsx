@@ -144,7 +144,7 @@ describe('Calculator with the physical keyboard', () => {
     expect(expression()).toHaveTextContent('1 + 2')
     await user.keyboard('{Escape}')
 
-    expect(expression()).toHaveTextContent(/^0$/)
+    expect(expression()).toHaveTextContent(/^$/)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -295,8 +295,8 @@ describe('Calculator cancellation', () => {
     await expectStatus('Calculating…')
     await press(user, 'clear')
 
-    expect(expression()).toHaveTextContent(/^0$/)
-    expect(screen.getByRole('status')).toHaveTextContent(/^$/)
+    expect(expression()).toHaveTextContent(/^$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
     expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(true)
   })
 
