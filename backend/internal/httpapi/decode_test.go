@@ -55,12 +55,36 @@ func TestDecodeExpressionErrors(t *testing.T) {
 	}{
 		{"broken JSON", `{"expression": 5`, CodeInvalidJSON, "the body is not valid JSON"},
 		{"empty object", `{"expression": {}}`, CodeInvalidExpression, `missing field "op"`},
+		{"missing a", `{"expression": {"op": "add", "b": 2}}`, CodeInvalidExpression, `missing field "a"`},
 		{"missing b", `{"expression": {"op": "add", "a": 1}}`, CodeInvalidExpression, `missing field "b"`},
 		{"unknown field", `{"expression": {"op": "add", "a": 1, "b": 2, "c": 3}}`, CodeInvalidExpression, `unknown field "c"`},
 		{"unknown top-level field", `{"expression": 1, "extra": 2}`, CodeInvalidExpression, `unknown field "extra"`},
 		{"missing expression", `{}`, CodeInvalidExpression, `missing field "expression"`},
 		{"unknown operation", `{"expression": {"op": "mod", "a": 1, "b": 2}}`, CodeUnknownOperation, `unknown operation "mod"; use add, subtract, multiply or divide`},
 		{"string operand", `{"expression": {"op": "add", "a": "2", "b": 3}}`, CodeInvalidExpression, "a must be a number or an operation"},
+		{"duplicate operand field", `{"expression": {"op": "add", "a": 1, "a": 2, "b": 3}}`, CodeInvalidExpression, `duplicate field "a"`},
+		{"duplicate op field", `{"expression": {"op": "add", "op": "add", "a": 1, "b": 2}}`, CodeInvalidExpression, `duplicate field "op"`},
+		{"duplicate top-level field", `{"expression": 1, "expression": 2}`, CodeInvalidExpression, `duplicate field "expression"`},
+		{"uppercase op key", `{"expression": {"OP": "add", "a": 1, "b": 2}}`, CodeInvalidExpression, `unknown field "OP"`},
+		{"capitalized expression key", `{"Expression": 5}`, CodeInvalidExpression, `unknown field "Expression"`},
+		{"null operand", `{"expression": {"op": "add", "a": null, "b": 2}}`, CodeInvalidExpression, "a must be a number or an operation"},
+		{"boolean operand", `{"expression": {"op": "add", "a": 1, "b": true}}`, CodeInvalidExpression, "b must be a number or an operation"},
+		{"array operand", `{"expression": {"op": "add", "a": [1], "b": 2}}`, CodeInvalidExpression, "a must be a number or an operation"},
+		{"null expression", `{"expression": null}`, CodeInvalidExpression, "expression must be a number or an operation"},
+		{"top-level array", `[{"expression": 5}]`, CodeInvalidExpression, "the body must be an object"},
+		{"top-level number", `5`, CodeInvalidExpression, "the body must be an object"},
+		{"top-level string", `"expression"`, CodeInvalidExpression, "the body must be an object"},
+		{"top-level null", `null`, CodeInvalidExpression, "the body must be an object"},
+		{"op is a number", `{"expression": {"op": 5, "a": 1, "b": 2}}`, CodeInvalidExpression, "op must be a string"},
+		{"op is null", `{"expression": {"op": null, "a": 1, "b": 2}}`, CodeInvalidExpression, "op must be a string"},
+		{"exponent number", `{"expression": 1e5}`, CodeInvalidNumber, "exponent notation"},
+		{"exponent operand", `{"expression": {"op": "add", "a": 1, "b": 2E3}}`, CodeInvalidNumber, "exponent notation"},
+		{"operand out of range", `{"expression": 1` + strings.Repeat("0", 100) + `}`, CodeNumberOutOfRange, "magnitude"},
+		{"unknown op before bad number", `{"expression": {"op": "mod", "a": 1e5, "b": 2}}`, CodeUnknownOperation, `unknown operation "mod"`},
+		{"bad number before unknown op", `{"expression": {"a": 1e5, "op": "mod", "b": 2}}`, CodeInvalidNumber, "exponent notation"},
+		{"unknown field before bad number", `{"expression": {"op": "add", "x": 1, "a": 1e5, "b": 2}}`, CodeInvalidExpression, `unknown field "x"`},
+		{"trailing data", `{"expression": 5} x`, CodeInvalidJSON, "not valid JSON"},
+		{"second object after the first", `{"expression": 5}{}`, CodeInvalidJSON, "not valid JSON"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -149,5 +173,52 @@ func TestReadBodyReadError(t *testing.T) {
 	}
 	if body != nil {
 		t.Errorf("readBody body = %q, want nil on error", body)
+	}
+}
+
+// nestedBody builds {"expression": ...} with the given number of nested operations.
+func nestedBody(levels int) string {
+	var b strings.Builder
+	b.WriteString(`{"expression": `)
+	for range levels {
+		b.WriteString(`{"op": "add", "a": 1, "b": `)
+	}
+	b.WriteString("1")
+	b.WriteString(strings.Repeat("}", levels))
+	b.WriteString("}")
+	return b.String()
+}
+
+func TestDecodeExpressionDepth(t *testing.T) {
+	tests := []struct {
+		name   string
+		levels int
+		code   string
+	}{
+		{"64 nested operations", maxDepth, ""},
+		{"65 nested operations", maxDepth + 1, CodeExpressionTooDeep},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, aerr := decodeExpression([]byte(nestedBody(tt.levels)))
+			if tt.code == "" {
+				if aerr != nil {
+					t.Fatalf("error = %s %q, want nil", aerr.Code, aerr.Message)
+				}
+				return
+			}
+			if aerr == nil || aerr.Code != tt.code {
+				t.Fatalf("error = %v, want %s", aerr, tt.code)
+			}
+			if want := "the expression is nested deeper than 64 levels"; aerr.Message != want {
+				t.Errorf("message = %q, want %q", aerr.Message, want)
+			}
+		})
+	}
+}
+
+func TestDecodeExpressionDepthCountsNumbersAsZero(t *testing.T) {
+	if _, aerr := decodeExpression([]byte(`{"expression": 1}`)); aerr != nil {
+		t.Fatalf("lone number: error = %s %q, want nil", aerr.Code, aerr.Message)
 	}
 }

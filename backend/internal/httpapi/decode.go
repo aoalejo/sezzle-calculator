@@ -51,6 +51,7 @@ func decodeExpression(body []byte) (calc.Expr, *apiError) {
 		return nil, invalidExpression(`the body must be an object with the field "expression"`)
 	}
 	var expr calc.Expr
+	seen := map[string]bool{}
 	for dec.More() {
 		key, aerr := w.key()
 		if aerr != nil {
@@ -59,7 +60,11 @@ func decodeExpression(body []byte) (calc.Expr, *apiError) {
 		if key != "expression" {
 			return nil, invalidExpression(fmt.Sprintf("unknown field %q", key))
 		}
-		if expr, aerr = w.expression("expression"); aerr != nil {
+		if seen[key] {
+			return nil, invalidExpression(fmt.Sprintf("duplicate field %q", key))
+		}
+		seen[key] = true
+		if expr, aerr = w.expression("expression", 1); aerr != nil {
 			return nil, aerr
 		}
 	}
@@ -92,8 +97,9 @@ func (w walker) key() (string, *apiError) {
 }
 
 // expression reads the value at a position where an expression is expected.
-// name is the field it sits in, for the error message.
-func (w walker) expression(name string) (calc.Expr, *apiError) {
+// name is the field it sits in, for the error message, and level is the depth
+// an operation found here would have (the top operation is level 1).
+func (w walker) expression(name string, level int) (calc.Expr, *apiError) {
 	tok, aerr := w.token()
 	if aerr != nil {
 		return nil, aerr
@@ -107,30 +113,38 @@ func (w walker) expression(name string) (calc.Expr, *apiError) {
 		return calc.Number{Value: x}, nil
 	case json.Delim:
 		if t == '{' {
-			return w.operation()
+			return w.operation(level)
 		}
 	}
 	return nil, invalidExpression(name + " must be a number or an operation")
 }
 
 // operation reads the fields of an operation object whose opening brace is already consumed.
-func (w walker) operation() (calc.Expr, *apiError) {
+func (w walker) operation(level int) (calc.Expr, *apiError) {
+	if level > maxDepth {
+		return nil, newError(CodeExpressionTooDeep, fmt.Sprintf("the expression is nested deeper than %d levels", maxDepth))
+	}
 	var (
 		op   calc.Op
 		a, b calc.Expr
+		seen = map[string]bool{}
 	)
 	for w.dec.More() {
 		key, aerr := w.key()
 		if aerr != nil {
 			return nil, aerr
 		}
+		if seen[key] {
+			return nil, invalidExpression(fmt.Sprintf("duplicate field %q", key))
+		}
+		seen[key] = true
 		switch key {
 		case "op":
 			op, aerr = w.opName()
 		case "a":
-			a, aerr = w.expression("a")
+			a, aerr = w.expression("a", level+1)
 		case "b":
-			b, aerr = w.expression("b")
+			b, aerr = w.expression("b", level+1)
 		default:
 			return nil, invalidExpression(fmt.Sprintf("unknown field %q", key))
 		}
