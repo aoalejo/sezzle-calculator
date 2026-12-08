@@ -79,6 +79,8 @@ type walker struct {
 	dec *json.Decoder
 }
 
+// token is the single place where a Token error is turned into an apiError. It
+// is unreachable after json.Valid and only keeps the walk panic-free.
 func (w walker) token() (json.Token, *apiError) {
 	tok, err := w.dec.Token()
 	if err != nil {
@@ -92,6 +94,7 @@ func (w walker) key() (string, *apiError) {
 	if aerr != nil {
 		return "", aerr
 	}
+	// Object keys are always strings in valid JSON, so this assertion cannot fail.
 	key, _ := tok.(string)
 	return key, nil
 }
@@ -116,7 +119,7 @@ func (w walker) expression(name string, level int) (calc.Expr, *apiError) {
 			return w.operation(level)
 		}
 	}
-	return nil, invalidExpression(name + " must be a number or an operation")
+	return nil, invalidExpression(fmt.Sprintf("%q must be a number or an operation", name))
 }
 
 // operation reads the fields of an operation object whose opening brace is already consumed.
@@ -152,9 +155,8 @@ func (w walker) operation(level int) (calc.Expr, *apiError) {
 			return nil, aerr
 		}
 	}
-	if _, aerr := w.token(); aerr != nil {
-		return nil, aerr
-	}
+	// Consume the closing brace; its error is unreachable after json.Valid.
+	_, _ = w.token()
 	switch {
 	case op == "":
 		return nil, invalidExpression(`missing field "op"`)
