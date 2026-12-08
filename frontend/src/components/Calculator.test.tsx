@@ -3,12 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TIMEOUT_MS } from '../api/calculate'
 import { Calculator } from './Calculator'
+import { hangingFetch, jsonResponse as json } from '../test/fetch'
 
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status })
-}
 
 function sentBody(call = 0): string {
   return fetchMock.mock.calls[call][1].body as string
@@ -338,7 +335,7 @@ describe('Calculator when the service fails', () => {
   it('shows unavailable when the request never answers, after the timeout', async () => {
     vi.useFakeTimers()
     try {
-      fetchMock.mockImplementation(abortableRequest)
+      fetchMock.mockImplementation(hangingFetch)
       render(<Calculator />)
 
       for (const name of ['one', 'add', 'one', 'equals']) {
@@ -357,15 +354,9 @@ describe('Calculator when the service fails', () => {
   })
 })
 
-function abortableRequest(_url: string, init: RequestInit): Promise<Response> {
-  return new Promise((_resolve, reject) => {
-    init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
-  })
-}
-
 describe('Calculator cancellation', () => {
   it('clears the display and aborts the request when clear is pressed while pending', async () => {
-    fetchMock.mockImplementation(abortableRequest)
+    fetchMock.mockImplementation(hangingFetch)
     const user = userEvent.setup()
     render(<Calculator />)
 
