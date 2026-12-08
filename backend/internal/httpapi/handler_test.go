@@ -68,6 +68,13 @@ func TestCalculateSuccess(t *testing.T) {
 		{"addition", `{"expression": {"op": "add", "a": 2, "b": 3}}`, `{"result":"5"}`},
 		{"nested", `{"expression": {"op": "add", "a": 1, "b": {"op": "multiply", "a": 2, "b": 5}}}`, `{"result":"11"}`},
 		{"decimal sum", `{"expression": {"op": "add", "a": 0.1, "b": 0.2}}`, `{"result":"0.3"}`},
+		{"percentage", `{"expression": {"op": "percentage", "a": 15, "b": 200}}`, `{"result":"30"}`},
+		{"exact power", `{"expression": {"op": "power", "a": 2, "b": 10}}`, `{"result":"1024"}`},
+		{"negative power", `{"expression": {"op": "power", "a": 2, "b": -2}}`, `{"result":"0.25"}`},
+		{"approximate power", `{"expression": {"op": "power", "a": 2, "b": 0.5}}`, `{"result":"1.414213562"}`},
+		{"exact root", `{"expression": {"op": "root", "a": 2, "b": 16}}`, `{"result":"4"}`},
+		{"approximate root", `{"expression": {"op": "root", "a": 2, "b": 2}}`, `{"result":"1.414213562"}`},
+		{"odd root of a negative", `{"expression": {"op": "root", "a": 3, "b": -8}}`, `{"result":"-2"}`},
 		{"rounded quotient", `{"expression": {"op": "divide", "a": 1, "b": 3}}`, `{"result":"0.3333333333"}`},
 	}
 	for _, tt := range tests {

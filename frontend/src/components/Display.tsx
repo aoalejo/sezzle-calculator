@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Op } from '../api/types'
 import type { Token } from '../calculator/tokens'
+import { Spinner } from './Spinner'
 
 const symbols: Record<Op, string> = {
   add: '+',
@@ -19,7 +20,8 @@ export function Display(props: {
   const expression = tokens
     .map((token) => (token.kind === 'number' ? token.text : symbols[token.op]))
     .join(' ')
-  const status = pending ? 'Calculating…' : (message ?? result ?? '')
+  // The result line shows 0 until there is a result or a message, so it never empties while typing.
+  const status = message ?? result ?? '0'
   const expressionRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
 
@@ -36,7 +38,14 @@ export function Display(props: {
         {expression}
       </div>
       <div className="display-result" role="status" aria-live="polite" ref={statusRef}>
-        {status}
+        {pending ? (
+          <>
+            <Spinner />
+            <span className="visually-hidden">Calculating…</span>
+          </>
+        ) : (
+          status
+        )}
       </div>
     </div>
   )

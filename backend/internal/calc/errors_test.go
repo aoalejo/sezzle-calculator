@@ -33,6 +33,8 @@ func TestKindString(t *testing.T) {
 		{NumberOutOfRange, "NumberOutOfRange"},
 		{DivisionByZero, "DivisionByZero"},
 		{ResultOutOfRange, "ResultOutOfRange"},
+		{NoRealResult, "NoRealResult"},
+		{InvalidRootDegree, "InvalidRootDegree"},
 		{Kind(0), "Kind(0)"},
 	}
 	for _, tt := range tests {

@@ -61,7 +61,7 @@ func TestDecodeExpressionErrors(t *testing.T) {
 		{"unknown field", `{"expression": {"op": "add", "a": 1, "b": 2, "c": 3}}`, CodeInvalidExpression, `unknown field "c"`},
 		{"unknown top-level field", `{"expression": 1, "extra": 2}`, CodeInvalidExpression, `unknown field "extra"`},
 		{"missing expression", `{}`, CodeInvalidExpression, `missing field "expression"`},
-		{"unknown operation", `{"expression": {"op": "mod", "a": 1, "b": 2}}`, CodeUnknownOperation, `unknown operation "mod"; use add, subtract, multiply or divide`},
+		{"unknown operation", `{"expression": {"op": "mod", "a": 1, "b": 2}}`, CodeUnknownOperation, `unknown operation "mod"; use add, subtract, multiply, divide, power, root or percentage`},
 		{"string operand", `{"expression": {"op": "add", "a": "2", "b": 3}}`, CodeInvalidExpression, `"a" must be a number or an operation`},
 		{"duplicate operand field", `{"expression": {"op": "add", "a": 1, "a": 2, "b": 3}}`, CodeInvalidExpression, `duplicate field "a"`},
 		{"duplicate op field", `{"expression": {"op": "add", "op": "add", "a": 1, "b": 2}}`, CodeInvalidExpression, `duplicate field "op"`},

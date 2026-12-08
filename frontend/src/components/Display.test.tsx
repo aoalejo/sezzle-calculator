@@ -41,6 +41,7 @@ describe('Display', () => {
     render(<Display tokens={[num('1')]} result="11" message={null} pending />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Calculating…')
+    expect(screen.getByRole('status').querySelector('[aria-hidden="true"]')).not.toBeNull()
     expect(screen.queryByText('11')).not.toBeInTheDocument()
   })
 
@@ -50,5 +51,11 @@ describe('Display', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('0.3')
     expect(status).toHaveAttribute('aria-live', 'polite')
+  })
+
+  it('shows 0 when nothing has been typed', () => {
+    render(<Display tokens={[]} result={null} message={null} pending={false} />)
+    expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent(/^$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
   })
 })

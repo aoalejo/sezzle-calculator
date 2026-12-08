@@ -25,7 +25,7 @@ func TestFormatExact(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Format(tt.x)
+			got, err := Format(tt.x, false)
 			if err != nil {
 				t.Fatalf("Format(%s) error = %v", tt.x.RatString(), err)
 			}
@@ -68,7 +68,7 @@ func TestFormatRounded(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Format(tt.x)
+			got, err := Format(tt.x, false)
 			if err != nil {
 				t.Fatalf("Format(%s) error = %v", tt.x.RatString(), err)
 			}
@@ -94,7 +94,7 @@ func TestFormatRoundsIntoRange(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Format(tt.x)
+			_, err := Format(tt.x, false)
 			assertKind(t, err, ResultOutOfRange)
 		})
 	}
@@ -104,7 +104,7 @@ func TestFormatDoesNotMutateInput(t *testing.T) {
 	tests := []*big.Rat{big.NewRat(1, 3), big.NewRat(1, 8)}
 	for _, x := range tests {
 		before := x.RatString()
-		if _, err := Format(x); err != nil {
+		if _, err := Format(x, false); err != nil {
 			t.Fatalf("Format(%s) error = %v", before, err)
 		}
 		if after := x.RatString(); after != before {
@@ -127,7 +127,7 @@ func TestRoundSig(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := roundSig(tt.x, 10); got != tt.want {
+			if got := roundSig(tt.x, 10, false); got != tt.want {
 				t.Errorf("roundSig(%s, 10) = %q, want %q", tt.x.RatString(), got, tt.want)
 			}
 		})

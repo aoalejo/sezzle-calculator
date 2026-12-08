@@ -52,12 +52,12 @@ func handleCalculate(w http.ResponseWriter, r *http.Request) {
 		writeError(w, e)
 		return
 	}
-	x, err := calc.Eval(expr)
+	x, approx, err := calc.Eval(expr)
 	if err != nil {
 		writeError(w, fromCalc(err))
 		return
 	}
-	s, err := calc.Format(x)
+	s, err := calc.Format(x, approx)
 	if err != nil {
 		writeError(w, fromCalc(err))
 		return
