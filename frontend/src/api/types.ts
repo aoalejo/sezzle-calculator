@@ -25,7 +25,11 @@ export type ErrorCode =
   | 'BODY_TOO_LARGE'
   | 'INTERNAL_ERROR'
 
-/** The outcome of one calculation request: a result, a service error, or an unreachable service. */
+/**
+ * The outcome of one calculation request: a result, a service error, or an unreachable service.
+ * `code` is a plain string because a newer server may send a code this client does not know;
+ * `messageFor` narrows it to `ErrorCode` and shows a generic text for anything else.
+ */
 export type CalcOutcome =
   | { kind: 'ok'; result: string }
   | { kind: 'error'; code: string; message: string }
