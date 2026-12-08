@@ -44,9 +44,11 @@ the `expression` wrapper does not count; maximum 64. Body: at most 16 KB (16 384
 
 `result` is a decimal string in plain notation without trailing zeros (`"0.3"`, `"-10.5"`, `"0"`).
 It is exact whenever the exact value is a terminating decimal, whatever its length, and no step went
-through `float64`. Otherwise (a non-terminating value, or a root or power computed approximately) it
-is rounded to 10 significant digits, halves away from zero, without replacing integer digits with
-zeros: a value of 10^10 or more is rounded to the nearest integer.
+through `float64`. A non-terminating exact value is rounded to 10 significant digits, halves away
+from zero, without replacing integer digits with zeros (from 10^10 up it is rounded to the nearest
+integer). A value that went through `float64` (most roots, non-integer or very large powers) is
+always rounded to 10 significant digits, so a large one ends in zeros: `10 ^ 17.5` →
+`"316227766000000000"`.
 
 ### Errors
 
