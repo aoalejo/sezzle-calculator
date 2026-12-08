@@ -1,0 +1,56 @@
+import type { Key } from '../calculator/tokens'
+
+type KeySpec = { label: string; name: string; key: Key }
+
+const rows: KeySpec[][] = [
+  [
+    { label: 'C', name: 'clear', key: { type: 'clear' } },
+    { label: '⌫', name: 'backspace', key: { type: 'backspace' } },
+    { label: '±', name: 'toggle sign', key: { type: 'sign' } },
+    { label: '÷', name: 'divide', key: { type: 'operator', op: 'divide' } },
+  ],
+  [
+    { label: '7', name: 'seven', key: { type: 'digit', digit: '7' } },
+    { label: '8', name: 'eight', key: { type: 'digit', digit: '8' } },
+    { label: '9', name: 'nine', key: { type: 'digit', digit: '9' } },
+    { label: '×', name: 'multiply', key: { type: 'operator', op: 'multiply' } },
+  ],
+  [
+    { label: '4', name: 'four', key: { type: 'digit', digit: '4' } },
+    { label: '5', name: 'five', key: { type: 'digit', digit: '5' } },
+    { label: '6', name: 'six', key: { type: 'digit', digit: '6' } },
+    { label: '−', name: 'subtract', key: { type: 'operator', op: 'subtract' } },
+  ],
+  [
+    { label: '1', name: 'one', key: { type: 'digit', digit: '1' } },
+    { label: '2', name: 'two', key: { type: 'digit', digit: '2' } },
+    { label: '3', name: 'three', key: { type: 'digit', digit: '3' } },
+    { label: '+', name: 'add', key: { type: 'operator', op: 'add' } },
+  ],
+  [
+    { label: '0', name: 'zero', key: { type: 'digit', digit: '0' } },
+    { label: '.', name: 'decimal point', key: { type: 'point' } },
+    { label: '=', name: 'equals', key: { type: 'equals' } },
+  ],
+]
+
+export function Keypad(props: { onKey: (key: Key) => void; pending: boolean }) {
+  const { onKey, pending } = props
+
+  return (
+    <div className="keypad">
+      {rows.flat().map(({ label, name, key }) => (
+        <button
+          key={name}
+          type="button"
+          aria-label={name}
+          disabled={name !== 'clear' && pending}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onKey(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
