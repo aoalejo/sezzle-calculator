@@ -60,6 +60,11 @@ func apply(op Op, a, b *big.Rat) (*big.Rat, bool, error) {
 		if r, approx, err = power(a, b); err != nil {
 			return nil, false, err
 		}
+	case Root:
+		var err error
+		if r, approx, err = root(a, b); err != nil {
+			return nil, false, err
+		}
 	default:
 		return nil, false, fmt.Errorf("calc: unknown operation %q", op)
 	}

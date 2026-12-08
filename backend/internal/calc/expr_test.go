@@ -14,6 +14,8 @@ func TestParseOp(t *testing.T) {
 		{"multiply", "multiply", Multiply, true},
 		{"divide", "divide", Divide, true},
 		{"percentage", "percentage", Percentage, true},
+		{"power", "power", Power, true},
+		{"root", "root", Root, true},
 		{"capitalized", "Add", "", false},
 		{"unknown name", "mod", "", false},
 		{"empty", "", "", false},
