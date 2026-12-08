@@ -211,8 +211,8 @@ success examples in `contracts/http-api.md`.
 ### Track api-calculate (PR 10, wave 2)
 
 - [ ] T015 [US1] **api-calculate** · Serve `POST /api/v1/calculate` in `backend/internal/httpapi/handler.go`
-  - Register `/api/v1/calculate` in `NewHandler` (no method pattern; other methods → `405` with
-    `Allow: POST`): `readBody` → `decodeExpression` → `calc.Eval` → `calc.Format` →
+  - Add `/api/v1/calculate` as one more `case` in the path switch of `NewHandler` (other methods →
+    `405` with `Allow: POST`): `readBody` → `decodeExpression` → `calc.Eval` → `calc.Format` →
     `200 {"result": "…"}`; `calc.Error` kinds `DivisionByZero` and `ResultOutOfRange` → 422 codes via
     `errors.As`. The whole tree is decoded (all 400s) before anything is evaluated (422s).
   - Tests in `handler_test.go`: `2 + 3` → `"5"`, `1 + 2 × 5` → `"11"`, `0.1 + 0.2` → `"0.3"`,

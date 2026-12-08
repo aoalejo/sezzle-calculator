@@ -113,7 +113,7 @@ Expected output, in the same order:
 | 3 | `{"result":"0.3"}` | 200 |
 | 4 | `{"result":"0.3333333333"}` | 200 |
 | 5 | `{"error":{"code":"DIVISION_BY_ZERO","message":"divide: division by zero"}}` | 422 |
-| 6 | `{"error":{"code":"INVALID_EXPRESSION","message":"a must be a number or an operation, for example {\"expression\": {\"op\": \"add\", \"a\": 1, \"b\": 2}}"}}` | 400 |
+| 6 | `{"error":{"code":"INVALID_EXPRESSION","message":"\"a\" must be a number or an operation, for example {\"expression\": {\"op\": \"add\", \"a\": 1, \"b\": 2}}"}}` | 400 |
 | 7 | `{"error":{"code":"METHOD_NOT_ALLOWED","message":"use POST"}}` | 405 |
 
 ## Next steps (P4, not built now)
