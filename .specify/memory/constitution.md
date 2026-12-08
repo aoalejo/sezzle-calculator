@@ -8,9 +8,9 @@ extra features". The four basic operations, input validation and edge cases (div
 invalid data, results that cannot be represented) come first and MUST be fully tested.
 
 Hard stop: the required scope (basic operations, validation, tests, README, `PROMPTS.md`) is
-finished before anything else. Optional operations (power, square root, percentage) and then Docker
-are added only if they fit within the 4-hour budget. Anything else goes to "Next steps" in the
-README, never to the code.
+finished before anything else. Docker and then the optional operations (power, roots including
+square root, percentage) are added only if they fit within the 4-hour budget. Anything else goes to
+"Next steps" in the README, never to the code.
 
 ### II. The backend is the source of truth
 All arithmetic happens in the Go API; the frontend never computes results. The backend validates
@@ -25,7 +25,7 @@ shapes, codes and number handling are decided in the spec and plan, not here. Th
 the contract with `curl` examples.
 
 ### IV. Small, idiomatic, testable units
-- Go: standard library first (`net/http`, `encoding/json`, `math`). Pure calculation functions in
+- Go: standard library first (`net/http`, `encoding/json`, `math/big`). Pure calculation functions in
   their own package, separate from HTTP handlers. Table-driven tests. `gofmt` and `go vet` clean.
 - React: TypeScript strict, function components and hooks, a typed API client isolated from
   components, no global state library. Tests with Vitest and Testing Library, testing behavior from
@@ -53,12 +53,12 @@ error handling or number validation.
 
 ## Technical constraints
 
-- Backend: Go 1.27 (`backend/`, module `github.com/aoalejo/sezzle-calculator/backend`). Default
-  port 8080.
+- Backend: Go, language version 1.22 or newer (`backend/`, module
+  `github.com/aoalejo/sezzle-calculator/backend`). Default port 8080.
 - Frontend: React 19 + TypeScript + Vite (`frontend/`), Vitest + Testing Library. Dev proxy
   `/api` → `http://localhost:8080`.
 - Invalid numeric input and results that cannot be represented are rejected with a clear error.
-  Floating-point behavior is documented in the README.
+  Number precision and rounding rules are documented in the README.
 
 ## Workflow
 
@@ -77,4 +77,4 @@ Amendments need the author's approval, a one-line reason in `docs/DECISIONS.md` 
 MAJOR when a principle is removed or redefined, MINOR when one is added or materially expanded,
 PATCH for wording.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
+**Version**: 1.1.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
