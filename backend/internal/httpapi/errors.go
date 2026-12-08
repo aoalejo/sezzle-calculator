@@ -2,7 +2,10 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+
+	"github.com/aoalejo/sezzle-calculator/backend/internal/calc"
 )
 
 // Error codes from the catalog in specs/001-full-stack-calculator/contracts/http-api.md.
@@ -37,11 +40,13 @@ var statuses = map[string]int{
 	CodeInternalError:     http.StatusInternalServerError,
 }
 
-// apiError is an error response ready to be written to the client.
+// apiError is an error response ready to be written to the client. Allow,
+// when set, is sent as the Allow header (405 responses).
 type apiError struct {
 	Status  int
 	Code    string
 	Message string
+	Allow   string
 }
 
 // errorBody is the JSON envelope for every error response.
@@ -66,19 +71,44 @@ func newError(code, message string) *apiError {
 	return &apiError{Status: statusFor(code), Code: code, Message: message}
 }
 
+// fromCalc converts an error from the calc package into the API error to send.
+// Anything that is not a *calc.Error becomes an internal error without details.
+func fromCalc(err error) *apiError {
+	var ce *calc.Error
+	if errors.As(err, &ce) {
+		switch ce.Kind {
+		case calc.InvalidNumber:
+			return newError(CodeInvalidNumber, ce.Error())
+		case calc.NumberOutOfRange:
+			return newError(CodeNumberOutOfRange, ce.Error())
+		case calc.DivisionByZero:
+			return newError(CodeDivisionByZero, ce.Error())
+		case calc.ResultOutOfRange:
+			return newError(CodeResultOutOfRange, ce.Error())
+		}
+	}
+	return newError(CodeInternalError, "internal error")
+}
+
+// internalErrorBody is sent when a response cannot be encoded, so that even
+// that failure is a JSON error.
+const internalErrorBody = `{"error":{"code":"INTERNAL_ERROR","message":"internal error"}}`
+
 // writeJSON writes v as a JSON body with the given status.
 func writeJSON(w http.ResponseWriter, status int, v any) {
 	data, err := json.Marshal(v)
 	if err != nil {
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
+		status, data = http.StatusInternalServerError, []byte(internalErrorBody)
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_, _ = w.Write(data)
 }
 
-// writeError writes e as the standard error envelope.
+// writeError writes e as the standard error envelope, with its Allow header if any.
 func writeError(w http.ResponseWriter, e *apiError) {
+	if e.Allow != "" {
+		w.Header().Set("Allow", e.Allow)
+	}
 	writeJSON(w, e.Status, errorBody{Error: errorDetail{Code: e.Code, Message: e.Message}})
 }
