@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { TIMEOUT_MS } from '../api/calculate'
 import { Calculator } from './Calculator'
 
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
@@ -220,5 +221,108 @@ describe('Calculator errors and local hints', () => {
 
     await expectStatus('Expression too long')
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('Calculator when the service fails', () => {
+  it('shows unavailable when the request rejects', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add', 'one', 'equals')
+
+    await expectStatus('Service unavailable. Try again.')
+  })
+
+  it('shows unavailable for an empty 500 response', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 500 }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add', 'one', 'equals')
+
+    await expectStatus('Service unavailable. Try again.')
+  })
+
+  it('shows the server error text for a JSON 500', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'INTERNAL_ERROR', message: 'internal error' } }, 500),
+    )
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add', 'one', 'equals')
+
+    await expectStatus('Server error. Try again.')
+  })
+
+  it('shows unavailable when the request never answers, after the timeout', async () => {
+    vi.useFakeTimers()
+    try {
+      fetchMock.mockImplementation(abortableRequest)
+      render(<Calculator />)
+
+      for (const name of ['one', 'add', 'one', 'equals']) {
+        fireEvent.click(button(name))
+      }
+      expect(screen.getByRole('status')).toHaveTextContent('Calculating…')
+
+      await act(() => vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1))
+      expect(screen.getByRole('status')).toHaveTextContent('Calculating…')
+
+      await act(() => vi.advanceTimersByTimeAsync(1))
+      expect(screen.getByRole('status')).toHaveTextContent('Service unavailable. Try again.')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+function abortableRequest(_url: string, init: RequestInit): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+  })
+}
+
+describe('Calculator cancellation', () => {
+  it('clears the display and aborts the request when clear is pressed while pending', async () => {
+    fetchMock.mockImplementation(abortableRequest)
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add', 'one', 'equals')
+    await expectStatus('Calculating…')
+    await press(user, 'clear')
+
+    expect(expression()).toHaveTextContent(/^$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/)
+    expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(true)
+  })
+
+  it('ignores a late response to a request cancelled by clear', async () => {
+    let answerFirst!: (response: Response) => void
+    let answerSecond!: (response: Response) => void
+    fetchMock
+      .mockReturnValueOnce(new Promise<Response>((resolve) => (answerFirst = resolve)))
+      .mockReturnValueOnce(new Promise<Response>((resolve) => (answerSecond = resolve)))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add', 'one', 'equals')
+    await press(user, 'clear', 'three', 'equals')
+    await expectStatus('Calculating…')
+
+    await act(async () => {
+      answerSecond(json({ result: '3' }))
+    })
+    await expectStatus('3')
+    await act(async () => {
+      answerFirst(json({ result: '2' }))
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+
+    expect(screen.getByRole('status')).toHaveTextContent('3')
+    expect(screen.getByRole('status')).not.toHaveTextContent('2')
   })
 })
