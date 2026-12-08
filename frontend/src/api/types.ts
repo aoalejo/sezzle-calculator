@@ -1,0 +1,32 @@
+/** An arithmetic operator the service accepts. */
+export type Op = 'add' | 'subtract' | 'multiply' | 'divide'
+
+/** A number leaf of an expression tree; `digits` is the decimal text sent to the service. */
+export type NumberLiteral = { kind: 'number'; digits: string }
+
+/** An operation node with two operand expressions. */
+export type Operation = { kind: 'op'; op: Op; a: Expression; b: Expression }
+
+/** An expression tree: a number or an operation over two expressions. */
+export type Expression = NumberLiteral | Operation
+
+/** Error codes the service documents in its error catalog. */
+export type ErrorCode =
+  | 'INVALID_JSON'
+  | 'INVALID_EXPRESSION'
+  | 'UNKNOWN_OPERATION'
+  | 'INVALID_NUMBER'
+  | 'NUMBER_OUT_OF_RANGE'
+  | 'EXPRESSION_TOO_DEEP'
+  | 'DIVISION_BY_ZERO'
+  | 'RESULT_OUT_OF_RANGE'
+  | 'NOT_FOUND'
+  | 'METHOD_NOT_ALLOWED'
+  | 'BODY_TOO_LARGE'
+  | 'INTERNAL_ERROR'
+
+/** The outcome of one calculation request: a result, a service error, or an unreachable service. */
+export type CalcOutcome =
+  | { kind: 'ok'; result: string }
+  | { kind: 'error'; code: string; message: string }
+  | { kind: 'unavailable' }
