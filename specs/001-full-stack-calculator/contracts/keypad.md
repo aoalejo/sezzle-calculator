@@ -19,7 +19,7 @@ and P2; the P4 keys are under "Next steps" at the end.
 Every on-screen key is a `<button>` with an accessible name: "zero" to "nine", "decimal point",
 "toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace".
 
-An empty calculator shows `0` on the result line until the first key.
+An empty calculator shows `0` on the expression line, where typed numbers appear and in the same font, until the first key.
 
 Focus rules: a mouse click does not move focus to a key (`mousedown` default prevented). The global
 keyboard handler ignores Enter and Space when the event target is a button, so a key reached with

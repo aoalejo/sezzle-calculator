@@ -54,6 +54,7 @@ describe('Display', () => {
 
   it('shows 0 when nothing has been typed', () => {
     render(<Display tokens={[]} result={null} message={null} pending={false} />)
-    expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
+    expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent(/^0$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^$/)
   })
 })
