@@ -19,8 +19,8 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | Setup and constitution | 2026-12-08 02:28 | 2026-12-08 02:36 | Repo review, two grill rounds on setup and constitution, constitution ratified as v1.0.0, public repo created |
 | Spec | 2026-12-08 02:36 | 2026-12-08 03:28 | Spec drafted with `/speckit-specify`, then five `/grill-with-docs` rounds (21 questions, Q11–Q31); glossary, ADR 0001 and decision log written |
 | Spec review | 2026-12-08 03:29 | 2026-12-08 03:50 | Two adversarial review agents in parallel (assignment, staff engineer); 17 merged warnings; one grill round (Q32–Q37); number model switched to `math/big.Rat`; constitution amended to v1.1.0 |
-| Plan | 2026-12-08 03:53 | 2026-12-08 04:03 | `/speckit-plan`: plan, research, data model, HTTP and keypad contracts, quickstart; one grill round (Q38–Q45) |
-| Tasks | | | |
+| Plan | 2026-12-08 03:53 | 2026-12-08 04:04 | `/speckit-plan`: plan, research, data model, HTTP and keypad contracts, quickstart; two grill rounds (Q38–Q46) |
+| Tasks and plan review | 2026-12-08 04:05 | 2026-12-08 04:27 | `/speckit-tasks` plus two adversarial plan reviews in parallel; one grill round (Q47–Q50) cut P3 and P4; tasks rewritten as 41 tasks in 12 PRs over parallel backend and frontend tracks |
 | Implementation | | | |
 | Docs and submission | | | |
 
@@ -39,3 +39,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | ADR 0001 claimed the 10^100 bound stops a power or a chain of multiplications from exhausting the server; `0.5 ^ 2000000000` is tiny, passes the bound, and builds a coefficient of about 1.4 billion digits | Both adversarial review agents | Range checked at every step, a power's work estimated before computing, and the claim removed from ADR 0001 |
 | FR-006 required every error to be JSON, but Go's `ServeMux` answers 404 and 405 in plain text | Both review agents; confirmed with a scratch program on Go 1.27.4 | Plan handles 404, 405, 413 and panics explicitly |
 | `docs/AI_USAGE.md` described the starting point as "tooling only", but the template also had an assignment-specific `CLAUDE.md` and a constitution draft | Adversarial assignment review agent | Wording corrected |
+| Research R3 claimed "no request can make the server do unbounded work"; exact powers of 99-digit bases took over 25 s inside a 1.4 KB body | Adversarial staff-engineer plan review (measured) | P4 moved to Next steps; the finding is recorded in research R3 for when it is built |
+| The planned streaming decoder made the error depend on token order (a 20 KB body could get 400 instead of 413) | Adversarial staff-engineer plan review (measured) | Read with a limit, then `json.Valid`, then the walk (research R1) |
+| The contract's `curl` examples used `-s` while promising status codes, and inline `#` comments that break on macOS zsh | Adversarial plan review against the assignment | Examples print the status with `-w` and list expected output in a table |
+| The keypad plan let Enter on a focused button both click it and send `=`, and gave no way to type a negative number on a physical keyboard | Both plan reviews | Enter/Space left to the browser on buttons; `−` starts a negative number (Q49) |

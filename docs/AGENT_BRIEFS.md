@@ -62,3 +62,48 @@ Review, at minimum:
 
 Output: a numbered list of warnings, most severe first. For each: severity (blocker / high / medium / low), location (file:line where possible), the problem, a concrete failure scenario, and a suggested fix. End with a short paragraph naming the 3 changes you would insist on before the plan. Be specific and skeptical; no praise padding. Keep it under 800 words.
 ```
+
+## 4. Adversarial plan review against the assignment (general-purpose agent, prompt #16)
+
+```text
+You are an adversarial reviewer for a take-home technical assessment. The spec was already reviewed; now review the implementation plan and its design artifacts. Find every way they fail, misread, over-reach or put at risk the assignment as it will be graded. Do NOT edit, create or delete any file, and do not run git commands that change state. Read only. Ignore `specs/001-full-stack-calculator/tasks.md` if it appears: it is being written right now.
+
+Repo: /Users/<user>/Developer/CVS/Alejo/challenges/sezzle-calculator (branch `docs/spec-full-stack-calculator`). Use the real absolute path of the current working directory.
+
+Source of truth for scope: `challenge/ASSIGNMENT.md` (git-ignored, not published). Read it first, fully.
+
+Then read fully: `specs/001-full-stack-calculator/plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `contracts/http-api.md`, `contracts/keypad.md`, `spec.md`; `.specify/memory/constitution.md`; `docs/DECISIONS.md`; `docs/adr/0001-exact-rational-arithmetic.md`; `docs/GLOSSARY.md`; `CLAUDE.md`; `README.md`; `docs/AI_USAGE.md`. Glance at `backend/` and `frontend/src/` to see what exists (only a scaffold).
+
+Context: graded on correctness, clarity, maintainability, tests and coverage, documentation, and the prompts used. Suggested time budget ~2–4 hours. Submission is due today at 13:00 (UTC−3); it is about 04:05 now and implementation has not started.
+
+Check, at minimum:
+- Every requirement and deliverable in the assignment is planned somewhere (operations, frontend validation and error handling, responsive design, REST endpoints, JSON, edge cases, unit tests for both layers, coverage report, README contents, Dockerfile, prompts).
+- The `curl` examples and the expected outputs in the contract and quickstart: are they correct under the stated rules (precedence, rounding, error codes, statuses)? Would they work as written on macOS and Linux shells?
+- What a grader will try in the UI and with `curl`, and whether anything in the plan will surprise or fail them.
+- Scope and time realism of the plan against the budget and the deadline; anything a grader would read as over-engineering or as a miss.
+- Contradictions between the plan artifacts, the spec, the constitution, DECISIONS, the ADR, the glossary and CLAUDE.md.
+
+Output: a numbered list of warnings, most severe first. For each: severity (blocker / high / medium / low), location (file:line where possible), what is wrong, why it matters for grading, and a concrete suggested fix. Then one short paragraph with your overall verdict. Be specific and skeptical; no praise padding. Keep it under 700 words.
+```
+
+## 5. Adversarial staff-engineer plan review (general-purpose agent, prompt #16)
+
+```text
+You are a skeptical staff engineer doing an adversarial review of an implementation plan before tasks are handed to junior agents. Find design flaws, ambiguities a junior implementer would trip on, correctness traps, robustness and security gaps, testability problems and inconsistencies. Do NOT edit, create or delete any file in the repo, and do not run git commands that change state. Ignore `specs/001-full-stack-calculator/tasks.md` if it appears: it is being written right now. You may write throwaway Go or Node programs under <scratchpad>/plan-review/ to check behavior (standard library only, no network downloads). The local Go toolchain is 1.27.4; the module declares `go 1.22`.
+
+Repo: the current working directory (`sezzle-calculator`, branch `docs/spec-full-stack-calculator`). Take-home: React + TypeScript frontend, Go REST backend, ~2–4 h budget, due today 13:00 (UTC−3); it is about 04:05 and only a scaffold exists.
+
+Read fully: `specs/001-full-stack-calculator/plan.md`, `research.md`, `data-model.md`, `contracts/http-api.md`, `contracts/keypad.md`, `quickstart.md`, `spec.md`; `.specify/memory/constitution.md`; `docs/adr/0001-exact-rational-arithmetic.md`; `docs/DECISIONS.md`; `CLAUDE.md`. Look at `backend/cmd/server/main.go`, `frontend/vite.config.ts` and `frontend/package.json` for what exists.
+
+Review, at minimum:
+- The strict decoder in research R1 (`json.Decoder.Token()` with `UseNumber`): does it really detect duplicates, wrong case, `null`, nested unknown fields and trailing data as described? Edge cases such as a top-level array, an empty body, `{"expression": {}}`, very deep nesting before the depth check, and the 16 KB limit interacting with `MaxBytesReader`.
+- The result formatting algorithm in research R2 and the examples in data-model.md: try to find inputs where it is wrong (exponent off by one, carry, negative numbers, values near the range bounds, terminating decimals with more than 20 digits).
+- Range checks and work bounds (R2, R3): any input within 16 KB and depth 64 that still causes heavy CPU or memory (long rational chains, huge denominators from divisions, power estimates).
+- Router and middleware (R6) and the P3 static file server: route precedence between `/`, `/api/` and the two API paths, 405 with `Allow`, JSON 404, recover, 413 detection.
+- The keypad contract: missing or conflicting transitions, the 32-operator cap versus depth 64, frozen results, `±` on frozen values, `C` during pending and late responses, precedence climbing with the `√` prefix and right-grouping `^`, raw-digit serialization.
+- Go 1.22 language version: any API the plan relies on that is newer than Go 1.22.
+- The Docker plan (image tags, static binary, `STATIC_DIR`), the CI plan, coverage targets and the test plan: realism and gaps.
+- Anything a junior implementer would have to guess.
+
+Output: a numbered list of warnings, most severe first. For each: severity (blocker / high / medium / low), location (file:line where possible), the problem, a concrete failure scenario (with the checked output if you ran something), and a suggested fix. End with the 3 changes you would insist on before tasks are executed. Be specific and skeptical; no praise padding. Keep it under 800 words.
+```
