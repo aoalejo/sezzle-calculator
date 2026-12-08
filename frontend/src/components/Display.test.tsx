@@ -66,4 +66,21 @@ describe('Display', () => {
     expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent(/^$/)
     expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
   })
+
+  it('shows the spinner instead of 0 while typing, and a preview when there is one', () => {
+    const { rerender } = render(<Display tokens={[num('1')]} result={null} message={null} pending={false} />)
+    const status = screen.getByRole('status')
+    expect(status.querySelector('[aria-hidden="true"]')).not.toBeNull()
+    expect(status).not.toHaveTextContent('Calculating…')
+
+    rerender(<Display tokens={[num('1')]} result={null} message={null} pending={false} preview={{ text: '7', isMessage: false }} />)
+    expect(status).toHaveTextContent(/^7$/)
+    expect(status).not.toHaveClass('display-message')
+
+    rerender(<Display tokens={[num('1')]} result={null} message={null} pending={false} preview={{ text: 'Oops', isMessage: true }} />)
+    expect(status).toHaveClass('display-message')
+
+    rerender(<Display tokens={[num('1')]} result="3" message={null} pending={false} preview={{ text: '7', isMessage: false }} />)
+    expect(status).toHaveTextContent(/^3$/)
+  })
 })
