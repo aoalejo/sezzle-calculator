@@ -26,7 +26,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | Implementation, P1 and P2 | 2026-12-08 04:35 | 2026-12-08 05:16 | Wave 0 (foundation): 2 Haiku agents, merged 04:43. Wave 1 from 04:45: 7 Haiku agents in parallel, one per track, then 7 Sonnet reviews and 5 Haiku fix agents in parallel; PRs #3–#9 merged 04:59–05:02. Wave 2 from 05:04: 2 Haiku agents; the integrated app was running in the browser at 05:08; PRs #10–#11 merged 05:10–05:16 |
 | Author testing and UI polish | 2026-12-08 05:17 | 2026-12-08 05:34 | The author tested the app and asked for `0` on the result line until `=` and a braille spinner while calculating (PR #12) |
 | P3 and P4 | 2026-12-08 05:20 | 2026-12-08 05:40 | Built on the author's decision after the required scope: 1 Haiku agent (P3) and 2 Sonnet agents (P4 backend, P4 frontend) in parallel, then 3 Sonnet reviews; PRs #13–#15 |
-| Docs and submission | 2026-12-08 05:20 | | README, contract and decision updates, coverage thresholds and report, this file |
+| Docs and final reviews | 2026-12-08 05:20 | 2026-12-08 06:18 | README, contract and decision updates, coverage thresholds and report, this file. From 05:43: Sonnet review of the docs PR; two Opus whole-code reviews in parallel (one against the assignment, one as a staff engineer); two Sonnet nit tracks (backend, frontend) and a Sonnet review per PR; fixes for the reviews' findings (PRs #17–#19); Docker image built and run. Development stopped at 06:18 to stay within the 4-hour budget. |
 
 ## Who reviewed each PR
 
@@ -47,6 +47,10 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | [#13](https://github.com/aoalejo/sezzle-calculator/pull/13) | P3: static files from Go, Dockerfile, compose | Sonnet (approve with nits; JSON 405 on static paths added) and Alejo (merged 05:34) |
 | [#14](https://github.com/aoalejo/sezzle-calculator/pull/14) | P4 frontend: keys, prefix `√`, grouping | Sonnet (approve with nits; conflict with #12 resolved, expression helper extracted) and Alejo (merged 05:37) |
 | [#15](https://github.com/aoalejo/sezzle-calculator/pull/15) | P4 backend: power, root, percentage with bounded work | Sonnet (approve with nits; long perfect squares made exact) and Alejo (merged 05:35) |
+| [#16](https://github.com/aoalejo/sezzle-calculator/pull/16) | Docs: README, coverage report, contracts, process records | Sonnet (no blocking findings; stale P3/P4 scope lines and PR references fixed) and Alejo |
+| [#17](https://github.com/aoalejo/sezzle-calculator/pull/17) | Backend: bounded exact values, graceful shutdown, pruning | Sonnet (approve with nits; 8 s shutdown under Docker's 10 s, test cleanup); the bounded-values fix from the staff review and Alejo |
+| [#18](https://github.com/aoalejo/sezzle-calculator/pull/18) | Frontend: `√` after a number, digit keys named by their digit, shared test helpers | Sonnet (approve with nits) and Alejo |
+| [#19](https://github.com/aoalejo/sezzle-calculator/pull/19) | Frontend: error messages wrap instead of being cut off | Sonnet (approve) and Alejo |
 
 ## What I verified by hand
 
@@ -73,3 +77,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | The planned streaming decoder made the error depend on token order (a 20 KB body could get 400 instead of 413) | Adversarial staff-engineer plan review (measured) | Read with a limit, then `json.Valid`, then the walk (research R1) |
 | The contract's `curl` examples used `-s` while promising status codes, and inline `#` comments that break on macOS zsh | Adversarial plan review against the assignment | Examples print the status with `-w` and list expected output in a table |
 | The keypad plan let Enter on a focused button both click it and send `=`, and gave no way to type a negative number on a physical keyboard | Both plan reviews | Enter/Space left to the browser on buttons; `−` starts a negative number (Q49) |
+| The per-power exact budget (4096 bits) did not bound products of powers: a 14.6 KB request took 4.6 s and returned 151 KB | Opus staff-engineer review of the whole code (measured, profiled) | Every value over 4096 bits is rounded to 256 bits; 12 ms (PR #17) |
+| Error messages were scrolled like numbers, so `5 ÷ 0 =` showed "ot divide by zero"; the browser check had only read the text | Opus review against the assignment (in the browser) | Messages wrap at a smaller size (PR #19), checked at 375 px |
+| `√` after a number was silently ignored, so `1 6 √ =` showed `16` | Opus review against the assignment | `√` applies to the number (PR #18) |
+| The late-response component test passed even without the request-id check | Opus staff-engineer review (mutation) | The stale answer now arrives while the new request is pending (PR #18) |

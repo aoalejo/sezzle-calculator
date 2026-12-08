@@ -147,6 +147,7 @@ frontend 284 tests, 100 % lines and 97.4 % branches. Full report: [`docs/COVERAG
   an operation name on the out-of-range error from the final rounding, and a JSON 404 for unknown
   non-API paths when the UI is served from Go.
 - Parentheses.
+- A retro pocket-calculator look (CSS only).
 
 ## Project structure
 
