@@ -38,6 +38,7 @@ Grill skills come from [mattpocock/skills](https://github.com/mattpocock/skills)
 - Each task in `tasks.md` must be defined well enough for a Haiku agent to implement it without guessing: use case, verifiable success criterion, files touched, estimated size.
 - A Sonnet agent reviews each PR. **Alejo reviews every PR that touches the API contract, error handling or number validation.** Record who reviewed each PR (Alejo, Sonnet, or both) in `docs/AI_USAGE.md` at the moment it is merged, so the docs never contradict each other.
 - Small iterations: each PR under 400 changed lines (excluding lockfiles and generated coverage).
+- Branches and PRs: one PR for spec, plan and tasks (`docs/spec-full-stack-calculator`), then one PR per user story (`feat/p1-basic-operations`, `feat/p2-validation-errors`, `feat/p3-optional-operations`, `chore/p4-docker`), each cut from `main` and merged back into it. One commit per task inside each PR. If a story goes over 400 lines, split it into a backend PR and a frontend PR. Spec Kit tracks the active feature in `.specify/feature.json` (local, git-ignored), so branch names are free.
 
 ## Timebox and scope
 
@@ -80,14 +81,15 @@ Frontend (from `frontend/`):
 
 Optional at the end: `Dockerfile`(s) and `docker-compose.yml` so `docker compose up` serves both.
 
-## Design defaults (confirm in the plan)
+## Design (settled in the spec grill)
 
-- **API:** `POST /api/v1/calculate` with `{"operation": "add|subtract|multiply|divide|power|sqrt|percentage", "a": number, "b"?: number}` → `200 {"result": number}`. Alternatively one endpoint per operation; pick one and justify it in `docs/DECISIONS.md`.
-- **Errors:** always `{"error": {"code": "...", "message": "..."}}`. 400 for malformed JSON, missing or unknown fields; 422 for division by zero, sqrt of a negative, non-finite results; 405 for wrong methods. Limit the request body size.
-- **Numbers:** float64; reject `NaN`/`Inf` inputs and results; document floating point behavior (e.g. `0.1 + 0.2`).
-- **Percentage:** define it explicitly (e.g. `a% of b` = `a * b / 100`) and document it.
-- **Frontend:** two inputs + operation selector + result area (simplest correct UI), or a keypad if time allows. Disable submit while loading, show API errors inline, accessible labels, works at 375 px wide.
-- **Testing:** Go table-driven tests for `calc` and `httptest` for handlers; Vitest + Testing Library for the form (validation, success, API error, loading). Mock `fetch` at the API-client boundary.
+Source of truth: `specs/001-full-stack-calculator/spec.md`, `docs/DECISIONS.md` and `docs/adr/`. Summary:
+
+- **API:** one calculation endpoint (path fixed in the plan) receiving `{"expression": E}`, where `E` is a decimal string or `{"op": "...", "a": E, "b": E}`; returns `{"result": "..."}`. Operations: `add`, `subtract`, `multiply`, `divide`; P3 adds `power`, `root` (`ᵃ√b`) and `percentage` (`a % of b`). Fixed arity of two; strict about unknown fields and shapes at any depth; depth ≤ 64, body ≤ 16 KB.
+- **Errors:** always `{"error": {"code": "...", "message": "..."}}`. 400 invalid request; 422 uncomputable calculation; 405 wrong method; 413 body too large; 500 generic.
+- **Numbers:** `shopspring/decimal`, numbers as plain decimal strings (checked before parsing, since the library also accepts exponents); inexact steps with 16 significant digits, inexact results rounded to 10, exact results in full; |x| < 10^100. Check the divisor before dividing (the library panics on zero).
+- **Frontend:** calculator keypad (`0–9 . ± + − × ÷ = C ⌫`), standard precedence without parentheses, continue from the previous result, two-line display, keypad disabled while loading, errors in the display with `aria-live`, works at 375 px.
+- **Testing:** Go table-driven tests for the evaluator and `httptest` for handlers; Vitest + Testing Library for the keypad (expression building, success, API error, loading). Mock `fetch` at the API-client boundary.
 
 ## Git
 
