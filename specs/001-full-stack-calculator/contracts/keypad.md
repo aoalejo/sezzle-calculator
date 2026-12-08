@@ -24,7 +24,7 @@ to "9", so a voice-control user says what they see (WCAG 2.5.3); the others are 
 "toggle sign", "add", "subtract", "multiply", "divide", "equals", "clear", "backspace", "square root",
 "root", "power", "percent of".
 
-The result line shows `0` when nothing has been typed. While the user types it shows the braille spinner; 3 s after the last key, if the expression is complete and has an operation, the app asks the service for a **preview** and shows its value (or the error message `=` would show) on the result line. A preview does not end the expression: the next key clears it, cancels a preview request in flight and restarts the wait. `=` behaves as before and takes precedence.
+The result line shows `0` when nothing has been typed. While the user types it shows the braille spinner; 3 s after the last key, if the expression is complete and has an operation, the app asks the service for a **preview** and shows its value (or the error message `=` would show) on the result line; if the service cannot be reached it shows "Service unavailable. Try again.". A lone number needs no request and shows as typed; an incomplete expression keeps the spinner. A preview does not end the expression: the next key clears it, cancels a preview request in flight and restarts the wait. `=` behaves as before and takes precedence.
 result); typed keys appear on the expression line.
 
 Focus rules: a mouse click does not move focus to a key (`mousedown` default prevented). The global
