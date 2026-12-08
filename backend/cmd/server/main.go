@@ -43,7 +43,8 @@ func run(ctx context.Context, addr, staticDir string) error {
 	return serve(ctx, srv, ln)
 }
 
-const shutdownTimeout = 10 * time.Second
+// shutdownTimeout stays under the 10 s that docker stop waits before SIGKILL.
+const shutdownTimeout = 8 * time.Second
 
 // serve runs srv on ln until ctx is cancelled, then stops accepting
 // connections and waits up to shutdownTimeout for in-flight requests. It

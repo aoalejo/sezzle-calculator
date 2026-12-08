@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -172,6 +173,9 @@ func TestServeFinishesInFlightRequestOnShutdown(t *testing.T) {
 	}
 	started := make(chan struct{})
 	release := make(chan struct{})
+	var releaseOnce sync.Once
+	releaseHandler := func() { releaseOnce.Do(func() { close(release) }) }
+	t.Cleanup(releaseHandler)
 	srv := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		close(started)
 		<-release
@@ -205,7 +209,7 @@ func TestServeFinishesInFlightRequestOnShutdown(t *testing.T) {
 		t.Fatalf("serve returned %v while a request was in flight", err)
 	case <-time.After(100 * time.Millisecond):
 	}
-	close(release)
+	releaseHandler()
 
 	if r := <-got; r.err != nil || r.body != "done" {
 		t.Fatalf("in-flight request = %q, %v; want %q, nil", r.body, r.err, "done")
