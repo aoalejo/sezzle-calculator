@@ -382,16 +382,16 @@ describe('Calculator cancellation', () => {
     await press(user, 'clear', '3', 'equals')
     await expectStatus('Calculating…')
 
-    await act(async () => {
-      answerSecond(json({ result: '3' }))
-    })
-    await expectStatus('3')
+    // The stale answer arrives while the new request is still pending: only the request id can reject it.
     await act(async () => {
       answerFirst(json({ result: '2' }))
       await new Promise((resolve) => setTimeout(resolve, 10))
     })
+    expect(statusText()).toBe('Calculating…')
 
-    expect(screen.getByRole('status')).toHaveTextContent('3')
-    expect(screen.getByRole('status')).not.toHaveTextContent('2')
+    await act(async () => {
+      answerSecond(json({ result: '3' }))
+    })
+    await expectStatus('3')
   })
 })
