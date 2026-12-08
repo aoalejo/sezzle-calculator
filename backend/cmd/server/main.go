@@ -5,24 +5,21 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
+
+	"github.com/aoalejo/sezzle-calculator/backend/internal/httpapi"
 )
 
 func main() {
-	addr := ":" + envOr("PORT", "8080")
-	log.Printf("calculator API listening on %s", addr)
-	if err := http.ListenAndServe(addr, newMux()); err != nil {
-		log.Fatal(err)
+	srv := &http.Server{
+		Addr:              ":" + envOr("PORT", "8080"),
+		Handler:           httpapi.NewHandler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
 	}
-}
-
-// newMux wires the HTTP routes. Calculator endpoints are added here once specified.
-func newMux() *http.ServeMux {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
-	return mux
+	log.Printf("calculator API listening on %s", srv.Addr)
+	log.Fatal(srv.ListenAndServe())
 }
 
 func envOr(key, fallback string) string {
