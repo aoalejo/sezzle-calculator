@@ -96,19 +96,29 @@ The reasoning, with the alternatives rejected, is in [`docs/DECISIONS.md`](docs/
 - **Exact rationals (`math/big.Rat`) and one rounding at the end.** A terminating decimal is
   returned in full; a non-terminating one with 10 significant digits. Operands arrive as JSON
   numbers read from the raw text; results leave as strings so JavaScript never rounds them.
-- **Bounded work.** Body ≤ 16 KB, depth ≤ 64, every intermediate value within 10^±100, powers
-  estimated before computing, and any value over 4096 bits rounded to 256 bits (then the result is
-  approximate), so no request inside the limits takes noticeable CPU or memory.
+- **Bounded work.** Every request inside the limits below takes milliseconds; see "Why these limits".
 - **Strict decoding.** A token-by-token JSON walk rejects unknown, duplicated or wrongly cased
   fields, `null`, strings as numbers and trailing data, with a code per problem.
 - **A keypad, not a form,** with a pure reducer and table tests for every transition
   ([`contracts/keypad.md`](specs/001-full-stack-calculator/contracts/keypad.md)).
 
+### Why these limits
+
+| Limit | Where | Guards against |
+|---|---|---|
+| Body ≤ 16 KB (413 above) | API | Memory and parsing time per request: the body is read with a limit before any JSON is parsed. |
+| Nesting depth ≤ 64 | API | Unbounded recursion in the decoder and the evaluator. The keypad's 32-operator cap stays well below it. |
+| Every value 0 or between 10^-100 and 10^100, at every step | API | Numbers too large or too small to print in plain notation; lets powers be rejected from an estimate before computing (`10 ^ 1000` is never computed). |
+| 4096 bits per exact value, then rounded to 256 bits | API | CPU from chained exact operations: each multiplication normalises with a GCD whose cost grows with operand size. 248 chained powers took 5 s before this cap and 12 ms after. |
+| 10 significant digits | API output | Non-terminating values (`1 ÷ 3`) and `float64` results need a cutoff; 10 digits is what a pocket calculator shows. |
+| 10 digits per number, 32 operators | Keypad | Keeps anything typed far inside the API limits. |
+
 ## Assumptions
 
 Single anonymous user, nothing stored; English UI; a modern browser. The 400/422 split, the
 percentage meaning (`a % of b`) and the root operand order (`a` is the degree, as typed) are
-documented choices.
+documented choices. `− 2 ^ 2` is `4`: the `−` that starts a number belongs to it, as the display
+shows (`-2 ^ 2`); type `0 − 2 ^ 2` for `-4`.
 
 ## Known limitations
 
@@ -118,6 +128,10 @@ documented choices.
   digits (large ones end in zeros, `10 ^ 17.5` → `316227766000000000`), and a later cancellation can
   show a tiny leftover (`√2 × √2 − 2`).
 - Large non-terminating results look like a 10-digit calculator: `9999999999 ÷ 7` → `1428571428`.
+- Exact results are printed in full, so a tiny terminating value can be long: `2 ^ -332` returns a
+  334-character decimal (the display scrolls to its end).
+- While an expression is incomplete (`2 +`), the result line keeps the spinner although nothing is
+  being calculated: it is waiting for the next number, but it can read as loading.
 - No parentheses and no scientific notation.
 
 ## Tests and coverage

@@ -49,7 +49,7 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 
 ## Scope cut and parallel tracks
 
-- **Context:** the 4-hour budget (constitution, principle I) went to the spec, the plan and four adversarial reviews.
+- **Context:** the spec, the plan and four adversarial reviews took the first two hours of the 4-hour budget (02:28 → 04:27) (constitution, principle I); the required scope had to be safe before anything optional.
 - **Decision:** build P1 and P2 only; Docker (P3) and the optional operations (P4) become "Next steps", with the plan review's findings recorded in research R3 and R8. The work is split into a small foundation PR with every shared type, then parallel backend and frontend tracks in disjoint files, then two integration PRs.
 - **Rejected:** building P3 within a 30-minute box after P2 (more risk to the required scope for an optional item); one PR per story (P1 alone would be about 1 500 lines and serial).
 
@@ -60,8 +60,8 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 
 ## Building P3 and P4 after the required scope
 
-- **Context:** P3 (Docker) and P4 (optional operations) had been cut to "Next steps" (Q47) because the 4-hour budget was spent. With P1 and P2 merged and time left before the deadline, the author asked to build them, in that order, followed by the review nits.
-- **Decision:** P3 serves the built frontend from the Go server when `STATIC_DIR` is set (one image, `docker compose up --build`). P4 adds `power`, `root` and `percentage` with every finding of the plan review: work bounded before computing (magnitude estimate from the exact `a − 1`, exact powers only under a size budget), results that went through `float64` always rounded to 10 digits, and the exponent's parity taken from the exact integer. The timeline in `docs/AI_USAGE.md` shows the time this took beyond the 4-hour budget.
+- **Context:** P3 (Docker) and P4 (optional operations) had been deferred to "Next steps" (Q47) to protect P1 and P2. P1 and P2 were merged at 05:16 with about an hour of the 4-hour budget left, so the author asked to build them, in that order, followed by the review nits.
+- **Decision:** P3 serves the built frontend from the Go server when `STATIC_DIR` is set (one image, `docker compose up --build`). P4 adds `power`, `root` and `percentage` with every finding of the plan review: work bounded before computing (magnitude estimate from the exact `a − 1`, exact powers only under a size budget), results that went through `float64` always rounded to 10 digits, and the exponent's parity taken from the exact integer. They were built from 05:20 to 05:40, inside the 4-hour budget (02:28 → 06:18; see the timeline in `docs/AI_USAGE.md`).
 - **Rejected:** leaving both in "Next steps" (the author preferred to deliver them while time remained).
 
 ## Bounding exact values (staff-engineer review)
