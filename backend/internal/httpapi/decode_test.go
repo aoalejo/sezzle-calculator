@@ -62,7 +62,7 @@ func TestDecodeExpressionErrors(t *testing.T) {
 		{"unknown top-level field", `{"expression": 1, "extra": 2}`, CodeInvalidExpression, `unknown field "extra"`},
 		{"missing expression", `{}`, CodeInvalidExpression, `missing field "expression"`},
 		{"unknown operation", `{"expression": {"op": "mod", "a": 1, "b": 2}}`, CodeUnknownOperation, `unknown operation "mod"; use add, subtract, multiply, divide, power, root or percentage`},
-		{"string operand", `{"expression": {"op": "add", "a": "2", "b": 3}}`, CodeInvalidExpression, `"a" must be a number or an operation`},
+		{"string operand", `{"expression": {"op": "add", "a": "2", "b": 3}}`, CodeInvalidExpression, `"a" must be a number or an operation, for example {"expression": {"op": "add", "a": 1, "b": 2}}`},
 		{"duplicate operand field", `{"expression": {"op": "add", "a": 1, "a": 2, "b": 3}}`, CodeInvalidExpression, `duplicate field "a"`},
 		{"duplicate op field", `{"expression": {"op": "add", "op": "add", "a": 1, "b": 2}}`, CodeInvalidExpression, `duplicate field "op"`},
 		{"duplicate top-level field", `{"expression": 1, "expression": 2}`, CodeInvalidExpression, `duplicate field "expression"`},
@@ -103,17 +103,6 @@ func TestDecodeExpressionErrors(t *testing.T) {
 				t.Errorf("message = %q, want it to contain %q", aerr.Message, tt.msg)
 			}
 		})
-	}
-}
-
-func TestStringOperandMessage(t *testing.T) {
-	_, aerr := decodeExpression([]byte(`{"expression": {"op": "add", "a": "2", "b": 3}}`))
-	if aerr == nil {
-		t.Fatal("decodeExpression with a string operand returned no error")
-	}
-	want := `"a" must be a number or an operation, for example {"expression": {"op": "add", "a": 1, "b": 2}}`
-	if aerr.Message != want {
-		t.Errorf("message = %q, want %q", aerr.Message, want)
 	}
 }
 
