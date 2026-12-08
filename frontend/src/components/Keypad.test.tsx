@@ -13,19 +13,19 @@ const keys: { name: string; key: Key }[] = [
   { name: 'backspace', key: { type: 'backspace' } },
   { name: 'toggle sign', key: { type: 'sign' } },
   { name: 'divide', key: { type: 'operator', op: 'divide' } },
-  { name: 'seven', key: { type: 'digit', digit: '7' } },
-  { name: 'eight', key: { type: 'digit', digit: '8' } },
-  { name: 'nine', key: { type: 'digit', digit: '9' } },
+  { name: '7', key: { type: 'digit', digit: '7' } },
+  { name: '8', key: { type: 'digit', digit: '8' } },
+  { name: '9', key: { type: 'digit', digit: '9' } },
   { name: 'multiply', key: { type: 'operator', op: 'multiply' } },
-  { name: 'four', key: { type: 'digit', digit: '4' } },
-  { name: 'five', key: { type: 'digit', digit: '5' } },
-  { name: 'six', key: { type: 'digit', digit: '6' } },
+  { name: '4', key: { type: 'digit', digit: '4' } },
+  { name: '5', key: { type: 'digit', digit: '5' } },
+  { name: '6', key: { type: 'digit', digit: '6' } },
   { name: 'subtract', key: { type: 'operator', op: 'subtract' } },
-  { name: 'one', key: { type: 'digit', digit: '1' } },
-  { name: 'two', key: { type: 'digit', digit: '2' } },
-  { name: 'three', key: { type: 'digit', digit: '3' } },
+  { name: '1', key: { type: 'digit', digit: '1' } },
+  { name: '2', key: { type: 'digit', digit: '2' } },
+  { name: '3', key: { type: 'digit', digit: '3' } },
   { name: 'add', key: { type: 'operator', op: 'add' } },
-  { name: 'zero', key: { type: 'digit', digit: '0' } },
+  { name: '0', key: { type: 'digit', digit: '0' } },
   { name: 'decimal point', key: { type: 'point' } },
   { name: 'equals', key: { type: 'equals' } },
 ]
@@ -92,7 +92,7 @@ describe('Keypad', () => {
   it('prevents the default on mousedown so focus does not move to the key', () => {
     render(<Keypad onKey={() => {}} pending={false} />)
 
-    const notCancelled = fireEvent.mouseDown(screen.getByRole('button', { name: 'seven' }))
+    const notCancelled = fireEvent.mouseDown(screen.getByRole('button', { name: '7' }))
 
     expect(notCancelled).toBe(false)
   })

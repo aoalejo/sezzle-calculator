@@ -65,7 +65,7 @@
   cursor: pointer;
 }
 
-.keypad button[aria-label='zero'] {
+.keypad button.keypad-zero {
   grid-column: span 2;
 }
 

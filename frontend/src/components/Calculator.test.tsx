@@ -43,12 +43,12 @@ describe('Calculator from the user side', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add')
+    await press(user, '1', 'add')
     expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent('1 +')
     expect(screen.getByRole('status').textContent).toBe('0')
-    await press(user, 'two', 'equals')
+    await press(user, '2', 'equals')
     await expectStatus('3')
-    await press(user, 'seven')
+    await press(user, '7')
     expect(screen.getByRole('status').textContent).toBe('0')
   })
 
@@ -57,7 +57,7 @@ describe('Calculator from the user side', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'two', 'multiply', 'five', 'equals')
+    await press(user, '1', 'add', '2', 'multiply', '5', 'equals')
 
     await expectStatus('11')
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -73,17 +73,17 @@ describe('Calculator from the user side', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'two', 'equals')
+    await press(user, '1', 'add', '2', 'equals')
 
     await expectStatus('Calculating…')
-    for (const name of ['one', 'add', 'equals', 'zero', 'backspace', 'toggle sign', 'decimal point']) {
+    for (const name of ['1', 'add', 'equals', '0', 'backspace', 'toggle sign', 'decimal point']) {
       expect(button(name)).toHaveAttribute('aria-disabled', 'true')
     }
     expect(button('clear')).not.toHaveAttribute('aria-disabled')
 
     answer(json({ result: '3' }))
     await expectStatus('3')
-    expect(button('one')).not.toHaveAttribute('aria-disabled')
+    expect(button('1')).not.toHaveAttribute('aria-disabled')
   })
 
   it('keeps the first result as the left operand of the next calculation', async () => {
@@ -92,9 +92,9 @@ describe('Calculator from the user side', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'two', 'equals')
+    await press(user, '1', 'add', '2', 'equals')
     await expectStatus('3')
-    await press(user, 'multiply', 'five', 'equals')
+    await press(user, 'multiply', '5', 'equals')
 
     await expectStatus('15')
     expect(sentBody(1)).toBe('{"expression":{"op":"multiply","a":3,"b":5}}')
@@ -105,7 +105,7 @@ describe('Calculator from the user side', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'zero', 'decimal point', 'one', 'add', 'zero', 'decimal point', 'two', 'equals')
+    await press(user, '0', 'decimal point', '1', 'add', '0', 'decimal point', '2', 'equals')
 
     await expectStatus('0.3')
     expect(sentBody()).toBe('{"expression":{"op":"add","a":0.1,"b":0.2}}')
@@ -178,7 +178,7 @@ describe('Calculator with the physical keyboard', () => {
     for (let i = 0; i < 9; i++) {
       await user.tab()
     }
-    expect(button('seven')).toHaveFocus()
+    expect(button('7')).toHaveFocus()
     await user.keyboard('{Enter}')
 
     expect(expression()).toHaveTextContent(/^7$/)
@@ -188,10 +188,10 @@ describe('Calculator with the physical keyboard', () => {
 
 describe('Calculator optional operations', () => {
   it.each<[string, string[], string]>([
-    ['2 ^ 10 =', ['two', 'power', 'one', 'zero', 'equals'], '{"expression":{"op":"power","a":2,"b":10}}'],
-    ['√ 16 =', ['square root', 'one', 'six', 'equals'], '{"expression":{"op":"root","a":2,"b":16}}'],
-    ['3 ˣ√ 8 =', ['three', 'root', 'eight', 'equals'], '{"expression":{"op":"root","a":3,"b":8}}'],
-    ['15 % of 200 =', ['one', 'five', 'percent of', 'two', 'zero', 'zero', 'equals'], '{"expression":{"op":"percentage","a":15,"b":200}}'],
+    ['2 ^ 10 =', ['2', 'power', '1', '0', 'equals'], '{"expression":{"op":"power","a":2,"b":10}}'],
+    ['√ 16 =', ['square root', '1', '6', 'equals'], '{"expression":{"op":"root","a":2,"b":16}}'],
+    ['3 ˣ√ 8 =', ['3', 'root', '8', 'equals'], '{"expression":{"op":"root","a":3,"b":8}}'],
+    ['15 % of 200 =', ['1', '5', 'percent of', '2', '0', '0', 'equals'], '{"expression":{"op":"percentage","a":15,"b":200}}'],
   ])('sends %s as the matching tree', async (_name, keys, body) => {
     fetchMock.mockResolvedValueOnce(json({ result: '30' }))
     const user = userEvent.setup()
@@ -207,7 +207,7 @@ describe('Calculator optional operations', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'two', 'multiply', 'square root', 'one', 'six')
+    await press(user, '2', 'multiply', 'square root', '1', '6')
 
     expect(screen.getByRole('group', { name: 'expression' }).textContent).toBe('2 × √16')
   })
@@ -219,7 +219,7 @@ describe('Calculator optional operations', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'square root', 'subtract', 'four', 'equals')
+    await press(user, 'square root', 'subtract', '4', 'equals')
 
     await expectStatus('No real result')
   })
@@ -256,12 +256,12 @@ describe('Calculator errors and local hints', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'five', 'divide', 'zero', 'equals')
+    await press(user, '5', 'divide', '0', 'equals')
 
     await expectStatus('Cannot divide by zero')
     expect(expression()).toHaveTextContent('5 ÷ 0')
 
-    await press(user, 'backspace', 'two', 'equals')
+    await press(user, 'backspace', '2', 'equals')
 
     await expectStatus('2.5')
     expect(sentBody(1)).toBe('{"expression":{"op":"divide","a":5,"b":2}}')
@@ -271,7 +271,7 @@ describe('Calculator errors and local hints', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'two', 'add', 'equals')
+    await press(user, '2', 'add', 'equals')
 
     await expectStatus('Complete the expression')
     expect(fetchMock).not.toHaveBeenCalled()
@@ -305,7 +305,7 @@ describe('Calculator when the service fails', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'one', 'equals')
+    await press(user, '1', 'add', '1', 'equals')
 
     await expectStatus('Service unavailable. Try again.')
   })
@@ -315,7 +315,7 @@ describe('Calculator when the service fails', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'one', 'equals')
+    await press(user, '1', 'add', '1', 'equals')
 
     await expectStatus('Service unavailable. Try again.')
   })
@@ -327,7 +327,7 @@ describe('Calculator when the service fails', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'one', 'equals')
+    await press(user, '1', 'add', '1', 'equals')
 
     await expectStatus('Server error. Try again.')
   })
@@ -338,7 +338,7 @@ describe('Calculator when the service fails', () => {
       fetchMock.mockImplementation(hangingFetch)
       render(<Calculator />)
 
-      for (const name of ['one', 'add', 'one', 'equals']) {
+      for (const name of ['1', 'add', '1', 'equals']) {
         fireEvent.click(button(name))
       }
       expect(screen.getByRole('status')).toHaveTextContent('Calculating…')
@@ -360,7 +360,7 @@ describe('Calculator cancellation', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'one', 'equals')
+    await press(user, '1', 'add', '1', 'equals')
     await expectStatus('Calculating…')
     await press(user, 'clear')
 
@@ -378,8 +378,8 @@ describe('Calculator cancellation', () => {
     const user = userEvent.setup()
     render(<Calculator />)
 
-    await press(user, 'one', 'add', 'one', 'equals')
-    await press(user, 'clear', 'three', 'equals')
+    await press(user, '1', 'add', '1', 'equals')
+    await press(user, 'clear', '3', 'equals')
     await expectStatus('Calculating…')
 
     await act(async () => {
