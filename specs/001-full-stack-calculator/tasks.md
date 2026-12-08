@@ -176,12 +176,11 @@ success examples in `contracts/http-api.md`.
   - Size: S. Depends on T005.
 - [ ] T012 [US1] **api-skeleton** · Build the router in `backend/internal/httpapi/handler.go`
   - `NewHandler() http.Handler` with **no method patterns** (research R6): `/api/health` (GET and
-    HEAD; else `405` with `Allow: GET, HEAD`), `/api/v1/calculate` (POST; else `405` with
-    `Allow: POST`; until T015 it answers `501`), and `/` as a JSON `404 NOT_FOUND` catch-all, all
-    wrapped in `recoverJSON`.
+    HEAD; else `405` with `Allow: GET, HEAD`) and `/` as a JSON `404 NOT_FOUND` catch-all, both
+    wrapped in `recoverJSON`. `/api/v1/calculate` is not registered here (T015 adds it), so `main`
+    never exposes a half-built endpoint.
   - Tests in `backend/internal/httpapi/handler_test.go`: health 200 and HEAD 200, `PUT /api/health`
-    405 with `Allow`, `GET /api/v1/calculate` 405 with `Allow: POST`, `/api`, `/api/nope` and
-    `/foo` JSON 404 (no redirect).
+    405 with `Allow: GET, HEAD`, `/api`, `/api/nope` and `/foo` JSON 404 (no redirect).
   - Done when: tests pass.
   - Size: M. Depends on T005, T011.
 - [ ] T013 [US1] **api-skeleton** · Wire the server in `backend/cmd/server/main.go`
@@ -212,11 +211,13 @@ success examples in `contracts/http-api.md`.
 ### Track api-calculate (PR 10, wave 2)
 
 - [ ] T015 [US1] **api-calculate** · Serve `POST /api/v1/calculate` in `backend/internal/httpapi/handler.go`
-  - Replace the `501`: `readBody` → `decodeExpression` → `calc.Eval` → `calc.Format` →
+  - Register `/api/v1/calculate` in `NewHandler` (no method pattern; other methods → `405` with
+    `Allow: POST`): `readBody` → `decodeExpression` → `calc.Eval` → `calc.Format` →
     `200 {"result": "…"}`; `calc.Error` kinds `DivisionByZero` and `ResultOutOfRange` → 422 codes via
     `errors.As`. The whole tree is decoded (all 400s) before anything is evaluated (422s).
   - Tests in `handler_test.go`: `2 + 3` → `"5"`, `1 + 2 × 5` → `"11"`, `0.1 + 0.2` → `"0.3"`,
-    `1 ÷ 3` → `"0.3333333333"`, `5 ÷ 0` → 422, a request without `Content-Type` still works.
+    `1 ÷ 3` → `"0.3333333333"`, `5 ÷ 0` → 422, `GET /api/v1/calculate` → 405 with `Allow: POST`,
+    a request without `Content-Type` still works.
   - Done when: tests pass and the success `curl` examples in `contracts/http-api.md` return what
     they show.
   - Size: M. Depends on T010, T013, T014.

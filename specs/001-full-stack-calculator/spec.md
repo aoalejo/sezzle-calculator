@@ -84,8 +84,9 @@ produces its specific message or error code, and a corrected expression then pro
    that division by zero is not allowed, and the expression stays so the user can fix it with `⌫`.
 2. **Given** the expression ends with an operator (`2 +`), **When** the user presses `=`, **Then**
    the display shows "Complete the expression" and no request is sent.
-3. **Given** an expression is being built, **When** the user presses an operator right after another
-   operator, **Then** the new operator replaces the previous one; **When** the user presses `.` a
+3. **Given** an expression is being built, **When** the user presses an operator other than `−` right
+   after another operator, **Then** it replaces the previous one (`−` there starts a negative number
+   instead); **When** the user presses `.` a
    second time in the same number or types an 11th digit, **Then** the key press is ignored.
 4. **Given** the service cannot be reached, answers outside the contract, or does not answer within
    the timeout, **When** the user presses `=`, **Then** the display says the service is unavailable
@@ -172,8 +173,8 @@ send the same expressions to the service; check `2 ˣ√ -4` is rejected.
 - (P4, Next steps) After a root or a non-integer power, a cancellation can leave tiny noise
   (`√2 × √2 − 2`), and exact powers must be bounded before computing (research R3).
 - `=` pressed on a lone number (`5 =` returns `5`) or on an incomplete expression.
-- An operator pressed first, with no expression and no previous result, is ignored; `±` with no
-  number being typed is ignored.
+- An operator other than `−` pressed first, with no expression and no previous result, is ignored
+  (`−` starts a negative number); `±` with no number being typed is ignored.
 - A number typed as `5.` (trailing point) is sent as `5`; results never have trailing zeros.
 - An expression long enough to reach the service's depth limit: the keypad stops accepting
   operators first and says so.
@@ -294,8 +295,9 @@ codes and the examples go to the plan.
 - **Operation**: `add`, `subtract`, `multiply`, `divide`, and in P4 `power`, `root`, `percentage`.
   Every operation takes exactly two operands.
 - **Operand**: `a` (left on the display) or `b` (right); each one is an expression.
-- **Result**: the decimal number the service returns for an expression it could evaluate; exact, or
-  rounded to 10 significant digits.
+- **Result**: the decimal number the service returns for an expression it could evaluate; exact when
+  it is a terminating decimal, otherwise rounded to 10 significant digits (to the nearest integer
+  from 10^10 up).
 - **Calculation error**: why an expression produced no result, with a stable code and a
   human-readable message. Two kinds: **invalid request** (what was sent is wrong) and
   **uncomputable calculation** (well-formed, but the math has no representable result).
