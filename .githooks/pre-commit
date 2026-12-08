@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# Blocks the commit if gitleaks finds secrets in the staged changes. Activated with: git config core.hooksPath .githooks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed; skipping the secret scan." >&2
+  exit 0
+fi
+
+gitleaks git --staged --no-banner . || {
+  echo "pre-commit: gitleaks found possible secrets. Review the commit before continuing." >&2
+  exit 1
+}

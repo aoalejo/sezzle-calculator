@@ -1,0 +1,12 @@
+# Original assignment email (not published)
+challenge/
+
+# Go
+backend/coverage.out
+backend/coverage.html
+backend/bin/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
