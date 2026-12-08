@@ -170,3 +170,55 @@ describe('Calculator with the physical keyboard', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('Calculator errors and local hints', () => {
+  it('shows a service error, keeps the expression, and lets the user edit it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ error: { code: 'DIVISION_BY_ZERO', message: 'division by zero' } }, 422),
+    )
+    fetchMock.mockResolvedValueOnce(json({ result: '2.5' }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'five', 'divide', 'zero', 'equals')
+
+    await expectStatus('Cannot divide by zero')
+    expect(expression()).toHaveTextContent('5 ÷ 0')
+
+    await press(user, 'backspace', 'two', 'equals')
+
+    await expectStatus('2.5')
+    expect(sentBody(1)).toBe('{"expression":{"op":"divide","a":5,"b":2}}')
+  })
+
+  it('shows Complete the expression without sending a request', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'two', 'add', 'equals')
+
+    await expectStatus('Complete the expression')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('ignores an eleventh digit', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.keyboard('12345678901')
+
+    expect(expression()).toHaveTextContent(/^1234567890$/)
+  })
+
+  it('shows Expression too long for a 33rd operator without sending a request', async () => {
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await user.keyboard(`1${'+1'.repeat(32)}`)
+    expect(screen.getByRole('status')).not.toHaveTextContent('Expression too long')
+    await user.keyboard('+')
+
+    await expectStatus('Expression too long')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
