@@ -24,8 +24,11 @@ async function press(user: ReturnType<typeof userEvent.setup>, ...names: string[
   }
 }
 
+// The status text without the decorative braille spinner frames (U+2800–U+28FF).
+const statusText = () => (screen.getByRole('status').textContent ?? '').replace(/[\u2800-\u28ff]/g, '')
+
 async function expectStatus(text: string) {
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe(text))
+  await waitFor(() => expect(statusText()).toBe(text))
 }
 
 beforeEach(() => {
@@ -38,6 +41,20 @@ afterEach(() => {
 })
 
 describe('Calculator from the user side', () => {
+  it('keeps 0 on the result line while typing and after starting a new expression', async () => {
+    fetchMock.mockResolvedValueOnce(json({ result: '3' }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add')
+    expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent('1 +')
+    expect(screen.getByRole('status').textContent).toBe('0')
+    await press(user, 'two', 'equals')
+    await expectStatus('3')
+    await press(user, 'seven')
+    expect(screen.getByRole('status').textContent).toBe('0')
+  })
+
   it('evaluates 1 + 2 × 5 with multiplication first', async () => {
     fetchMock.mockResolvedValueOnce(json({ result: '11' }))
     const user = userEvent.setup()
@@ -357,7 +374,7 @@ describe('Calculator cancellation', () => {
     await press(user, 'clear')
 
     expect(expression()).toHaveTextContent(/^$/)
-    expect(screen.getByRole('status')).toHaveTextContent(/^$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
     expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(true)
   })
 

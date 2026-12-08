@@ -22,11 +22,11 @@ func TestEvalThenFormat(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			x, err := Eval(tt.expr)
+			x, approx, err := Eval(tt.expr)
 			if err != nil {
 				t.Fatalf("Eval error = %v", err)
 			}
-			got, err := Format(x)
+			got, err := Format(x, approx)
 			if err != nil {
 				t.Fatalf("Format(%s) error = %v", x.RatString(), err)
 			}

@@ -18,6 +18,8 @@ const (
 	CodeExpressionTooDeep = "EXPRESSION_TOO_DEEP"
 	CodeDivisionByZero    = "DIVISION_BY_ZERO"
 	CodeResultOutOfRange  = "RESULT_OUT_OF_RANGE"
+	CodeNoRealResult      = "NO_REAL_RESULT"
+	CodeInvalidRootDegree = "INVALID_ROOT_DEGREE"
 	CodeNotFound          = "NOT_FOUND"
 	CodeMethodNotAllowed  = "METHOD_NOT_ALLOWED"
 	CodeBodyTooLarge      = "BODY_TOO_LARGE"
@@ -34,6 +36,8 @@ var statuses = map[string]int{
 	CodeExpressionTooDeep: http.StatusBadRequest,
 	CodeDivisionByZero:    http.StatusUnprocessableEntity,
 	CodeResultOutOfRange:  http.StatusUnprocessableEntity,
+	CodeNoRealResult:      http.StatusUnprocessableEntity,
+	CodeInvalidRootDegree: http.StatusUnprocessableEntity,
 	CodeNotFound:          http.StatusNotFound,
 	CodeMethodNotAllowed:  http.StatusMethodNotAllowed,
 	CodeBodyTooLarge:      http.StatusRequestEntityTooLarge,
@@ -85,6 +89,10 @@ func fromCalc(err error) *apiError {
 			return newError(CodeDivisionByZero, ce.Error())
 		case calc.ResultOutOfRange:
 			return newError(CodeResultOutOfRange, ce.Error())
+		case calc.NoRealResult:
+			return newError(CodeNoRealResult, ce.Error())
+		case calc.InvalidRootDegree:
+			return newError(CodeInvalidRootDegree, ce.Error())
 		}
 	}
 	return newError(CodeInternalError, "internal error")

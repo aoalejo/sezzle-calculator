@@ -23,6 +23,8 @@ func TestStatusForCodes(t *testing.T) {
 		{CodeExpressionTooDeep, http.StatusBadRequest},
 		{CodeDivisionByZero, http.StatusUnprocessableEntity},
 		{CodeResultOutOfRange, http.StatusUnprocessableEntity},
+		{CodeNoRealResult, http.StatusUnprocessableEntity},
+		{CodeInvalidRootDegree, http.StatusUnprocessableEntity},
 		{CodeNotFound, http.StatusNotFound},
 		{CodeMethodNotAllowed, http.StatusMethodNotAllowed},
 		{CodeBodyTooLarge, http.StatusRequestEntityTooLarge},
@@ -114,6 +116,8 @@ func TestFromCalc(t *testing.T) {
 		{"number out of range", &calc.Error{Kind: calc.NumberOutOfRange, Msg: "big"}, CodeNumberOutOfRange, "big"},
 		{"division by zero", &calc.Error{Kind: calc.DivisionByZero, Op: calc.Divide, Msg: "division by zero"}, CodeDivisionByZero, "divide: division by zero"},
 		{"result out of range", fmt.Errorf("wrapped: %w", &calc.Error{Kind: calc.ResultOutOfRange, Op: calc.Multiply, Msg: "result out of range"}), CodeResultOutOfRange, "multiply: result out of range"},
+		{"no real result", &calc.Error{Kind: calc.NoRealResult, Op: calc.Root, Msg: "no real result"}, CodeNoRealResult, "root: no real result"},
+		{"invalid root degree", &calc.Error{Kind: calc.InvalidRootDegree, Op: calc.Root, Msg: "bad degree"}, CodeInvalidRootDegree, "root: bad degree"},
 		{"unknown kind", &calc.Error{Msg: "?"}, CodeInternalError, "internal error"},
 		{"not a calc error", errors.New("boom"), CodeInternalError, "internal error"},
 	}
