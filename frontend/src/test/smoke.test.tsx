@@ -2,8 +2,7 @@ import { expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import App from '../App'
 
-// Smoke test that proves the test setup works. Replace once real components exist.
-it('renders the app', () => {
+it('renders the calculator', () => {
   render(<App />)
-  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'equals' })).toBeInTheDocument()
 })
