@@ -332,8 +332,9 @@ codes and the examples go to the plan.
   backend, a REST API returning JSON, an optional Docker setup.
 - Exact arithmetic uses the Go standard library's rational numbers (see
   `docs/adr/0001-exact-rational-arithmetic.md`).
-- Time budget of about 4 hours with a hard stop (constitution, principle I). The budget went to the
-  spec, plan and reviews, so Docker (P3) and the optional operations (P4) waited until P1 and P2 were merged.
+- Time budget of about 4 hours with a hard stop (constitution, principle I). P1 and P2 came first to
+  protect the required scope; Docker (P3) and the optional operations (P4) waited until P1 and P2 were
+  merged and were then built inside the budget.
 
 ## Out of Scope
 
