@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TIMEOUT_MS } from '../api/calculate'
-import { Calculator } from './Calculator'
+import { Calculator, PREVIEW_DELAY_MS } from './Calculator'
 import { hangingFetch, jsonResponse as json } from '../test/fetch'
 
 const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
@@ -38,18 +38,22 @@ afterEach(() => {
 })
 
 describe('Calculator from the user side', () => {
-  it('keeps 0 on the result line while typing and after starting a new expression', async () => {
+  it('shows 0 when empty and the spinner while typing, also after starting a new expression', async () => {
     fetchMock.mockResolvedValueOnce(json({ result: '3' }))
     const user = userEvent.setup()
     render(<Calculator />)
 
+    expect(screen.getByRole('status').textContent).toBe('0')
     await press(user, '1', 'add')
     expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent('1 +')
-    expect(screen.getByRole('status').textContent).toBe('0')
+    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
+    expect(statusText()).toBe('')
     await press(user, '2', 'equals')
     await expectStatus('3')
     await press(user, '7')
-    expect(screen.getByRole('status').textContent).toBe('0')
+    expect(statusText()).toBe('7')
+    await press(user, 'add')
+    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
   })
 
   it('evaluates 1 + 2 × 5 with multiplication first', async () => {
@@ -393,5 +397,120 @@ describe('Calculator cancellation', () => {
       answerSecond(json({ result: '3' }))
     })
     await expectStatus('3')
+  })
+})
+
+describe('Calculator preview', () => {
+  // userEvent awaits real timers through Testing Library under Vitest, so keys are pressed with fireEvent.
+  const setup = () => {
+    vi.useFakeTimers()
+    return null
+  }
+  const press = (_user: null, ...names: string[]) => {
+    for (const name of names) fireEvent.click(button(name))
+  }
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('sends nothing before 3 s, then previews the result', async () => {
+    fetchMock.mockResolvedValue(json({ result: '5' }))
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '2', 'add', '3')
+    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS - 1))
+    expect(fetchMock).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(sentBody()).toBe('{"expression":{"op":"add","a":2,"b":3}}')
+    expect(statusText()).toBe('5')
+  })
+
+  it('restarts the wait when another key is typed', async () => {
+    fetchMock.mockResolvedValue(json({ result: '5' }))
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '2', 'add', '3')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS - 500))
+    press(user, '1')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS - 1))
+    expect(fetchMock).not.toHaveBeenCalled()
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears the preview when a key is pressed', async () => {
+    fetchMock.mockResolvedValue(json({ result: '5' }))
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '2', 'add', '3')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS))
+    expect(statusText()).toBe('5')
+    press(user, '1')
+    expect(statusText()).toBe('')
+    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
+  })
+
+  it('does nothing for an incomplete expression or a lone number', async () => {
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '2', 'add')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
+    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
+    press(user, 'clear', '7')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(statusText()).toBe('7')
+  })
+
+  it('previews a service error message', async () => {
+    fetchMock.mockResolvedValue(
+      json({ error: { code: 'DIVISION_BY_ZERO', message: 'division by zero' } }, 422),
+    )
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '5', 'divide', '0')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS))
+    expect(statusText()).toBe('Cannot divide by zero')
+    expect(screen.getByRole('status')).toHaveClass('display-message')
+  })
+
+  it('shows the unavailable message when the preview request fails', async () => {
+    fetchMock.mockRejectedValue(new TypeError('network'))
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '5', 'add', '1')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(statusText()).toBe('Service unavailable. Try again.')
+  })
+
+  it('shows a lone number as typed without calling the service', async () => {
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '1', '2')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
+    expect(statusText()).toBe('12')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('still evaluates with equals', async () => {
+    fetchMock.mockResolvedValue(json({ result: '5' }))
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '2', 'add', '3', 'equals')
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(statusText()).toBe('5')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

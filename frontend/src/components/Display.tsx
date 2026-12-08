@@ -36,11 +36,15 @@ export function Display(props: {
   result: string | null
   message: string | null
   pending: boolean
+  preview?: { text: string; isMessage: boolean } | null
 }) {
-  const { tokens, result, message, pending } = props
+  const { tokens, result, message, pending, preview = null } = props
   const expression = formatExpression(tokens)
-  // The result line shows 0 until there is a result or a message, so it never empties while typing.
-  const status = message ?? result ?? '0'
+  const settled = message ?? result
+  const previewed = settled === null && !pending && preview !== null
+  const typing = settled === null && !pending && !previewed && tokens.length > 0
+  const status = settled ?? (previewed ? preview.text : typing ? '' : '0')
+  const isMessage = message !== null || previewed && preview.isMessage
   const expressionRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
 
@@ -57,7 +61,7 @@ export function Display(props: {
         {expression}
       </div>
       <div
-        className={message ? 'display-result display-message' : 'display-result'}
+        className={isMessage ? 'display-result display-message' : 'display-result'}
         role="status"
         aria-live="polite"
         ref={statusRef}
@@ -67,6 +71,8 @@ export function Display(props: {
             <Spinner />
             <span className="visually-hidden">Calculating…</span>
           </>
+        ) : typing ? (
+          <Spinner />
         ) : (
           status
         )}
