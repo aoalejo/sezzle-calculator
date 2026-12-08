@@ -51,6 +51,8 @@ describe('Calculator from the user side', () => {
     await press(user, '2', 'equals')
     await expectStatus('3')
     await press(user, '7')
+    expect(statusText()).toBe('7')
+    await press(user, 'add')
     expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
   })
 
@@ -459,10 +461,11 @@ describe('Calculator preview', () => {
 
     press(user, '2', 'add')
     await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
+    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
     press(user, 'clear', '7')
     await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
     expect(fetchMock).not.toHaveBeenCalled()
-    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
+    expect(statusText()).toBe('7')
   })
 
   it('previews a service error message', async () => {
@@ -478,7 +481,7 @@ describe('Calculator preview', () => {
     expect(screen.getByRole('status')).toHaveClass('display-message')
   })
 
-  it('keeps the spinner when the preview request is unavailable', async () => {
+  it('shows the unavailable message when the preview request fails', async () => {
     fetchMock.mockRejectedValue(new TypeError('network'))
     const user = setup()
     render(<Calculator />)
@@ -486,7 +489,17 @@ describe('Calculator preview', () => {
     press(user, '5', 'add', '1')
     await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS))
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('status').querySelector('.spinner')).not.toBeNull()
+    expect(statusText()).toBe('Service unavailable. Try again.')
+  })
+
+  it('shows a lone number as typed without calling the service', async () => {
+    const user = setup()
+    render(<Calculator />)
+
+    press(user, '1', '2')
+    await act(() => vi.advanceTimersByTimeAsync(PREVIEW_DELAY_MS * 2))
+    expect(statusText()).toBe('12')
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('still evaluates with equals', async () => {
