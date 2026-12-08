@@ -22,7 +22,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | Plan | 2026-12-08 03:53 | 2026-12-08 04:04 | `/speckit-plan`: plan, research, data model, HTTP and keypad contracts, quickstart; two grill rounds (Q38–Q46) |
 | Tasks and plan review | 2026-12-08 04:05 | 2026-12-08 04:27 | `/speckit-tasks` plus two adversarial plan reviews in parallel; one grill round (Q47–Q50) cut P3 and P4; tasks rewritten as 41 tasks in 12 PRs over parallel backend and frontend tracks |
 | Analyze | 2026-12-08 04:28 | 2026-12-08 04:31 | `/speckit-analyze`: no critical issues; four findings fixed (a US2 scenario and an edge case contradicting Q49, an underspecified 501 stub, a drifted Result definition) |
-| Implementation | 2026-12-08 04:35 | | Wave 0 (foundation) started |
+| Implementation | 2026-12-08 04:35 | | Wave 0 (foundation): 2 Haiku agents in parallel, merged 04:43. Wave 1 started 04:45: 7 Haiku agents in parallel, one per track |
 | Docs and submission | | | |
 
 ## Who reviewed each PR
@@ -30,6 +30,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | PR | Scope | Reviewed by |
 |---|---|---|
 | [#1](https://github.com/aoalejo/sezzle-calculator/pull/1) | Spec, plan, tasks, governance docs | Alejo (merged 2026-12-08 04:34) |
+| [#2](https://github.com/aoalejo/sezzle-calculator/pull/2) | Foundation: shared Go and TS types, error catalog, CI (wave 0, two Haiku agents) | Sonnet (approve with nits; three should-fix applied) and Alejo (merged 2026-12-08 04:43) |
 
 ## What I verified by hand
 

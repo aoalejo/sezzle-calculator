@@ -221,3 +221,181 @@ Rules:
 
 When done, reply with: the branch name of your worktree, the three commit hashes and messages, the output of the four checks, and anything in the task text you had to guess.
 ````
+
+## 8. Review of PR 2 (Sonnet agent, prompt #21)
+
+````text
+You are the code reviewer for a pull request in a take-home project (React + TypeScript frontend, Go backend). Review it the way a careful senior engineer would before approving. Read only: do not edit files, do not commit, do not push, do not comment on GitHub.
+
+Repo: the current working directory. The PR is https://github.com/aoalejo/sezzle-calculator/pull/2, branch `feat/foundation`; see the diff with `git diff main...feat/foundation` (and `git log main..feat/foundation`).
+
+What the PR should do: tasks T001–T006 in `specs/001-full-stack-calculator/tasks.md`. Check the code against those task texts and against `specs/001-full-stack-calculator/data-model.md`, `specs/001-full-stack-calculator/research.md` (R2, R9, R10), `specs/001-full-stack-calculator/contracts/http-api.md` (error catalog), `specs/001-full-stack-calculator/contracts/keypad.md` ("State"), `.specify/memory/constitution.md` and `CLAUDE.md`. The Go module declares `go 1.22`.
+
+Look for, at minimum: behavior that differs from the tasks or contracts; bugs and edge cases in `ParseNumber` and `InRange` (bounds, zero, negative zero, the regexp); anything in the error catalog that does not match the contract; API surface the later tracks will need that is missing or awkward (they will build the decoder, the evaluator, the formatter, the router, the keypad reducer and the client on top of these types); dead or duplicated code; test gaps; CI workflow problems (versions, working directories, caching, the order of steps); TypeScript types that do not match the keypad contract; anything newer than Go 1.22.
+
+You may run `go test ./...`, `go vet ./...` in `backend/` and `npm test`, `npm run lint`, `npx tsc -b` in `frontend/` (run `npm ci` there first if `node_modules` is missing), and throwaway programs under a temporary directory outside the repo.
+
+Output: a verdict (approve, approve with nits, or request changes), then a numbered list of findings, most severe first, each with severity (blocker / should-fix / nit), file:line, the problem, and a concrete fix. Keep it under 500 words; no praise padding.
+````
+
+## 9–15. Wave 1 tracks (seven Haiku agents in worktrees, prompt #22)
+
+Each brief below went to one agent; all seven ran at the same time.
+
+### 9. api-calc (T007–T010)
+
+````text
+You implement track **api-calc** (tasks T007, T008, T009, T010) of a Go calculator backend, test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only these files: `backend/internal/calc/format.go`, `format_test.go`, `eval.go`, `eval_test.go`, `eval_format_test.go`.
+
+Read first: `specs/001-full-stack-calculator/tasks.md` (T007–T010), `specs/001-full-stack-calculator/research.md` (R2), `specs/001-full-stack-calculator/data-model.md` (Evaluation, Result), `CLAUDE.md`, and the existing package `backend/internal/calc/` (`expr.go`, `errors.go`, `number.go`: `Expr`, `Number{Value}`, `Operation{Op, A, B}` with value receivers, `Op` constants, `*Error{Kind, Op, Msg}`, kinds `DivisionByZero` and `ResultOutOfRange`, `InRange`). `go.mod` says `go 1.22`: no standard-library API newer than 1.22 (`Rat.FloatPrec` is 1.22 and allowed).
+
+T007 + T008 — `format.go`: `func Format(x *big.Rat) (string, error)`.
+- `n, exact := x.FloatPrec()`; if `exact`, return `x.FloatString(n)` (exact, any length, no trailing zeros).
+- Otherwise call an unexported `roundSig(x *big.Rat, digits int) string` with 10 digits: compute the decimal exponent `e = floor(log10(|x|))` exactly from the digit counts of numerator and denominator (estimate `len(num) − len(den)`, then compare `|x|` with `10^e` and adjust by one), take `places = max(0, digits−1−e)`, return `x.FloatString(places)` with trailing zeros after the point and a trailing `.` removed. `FloatString` rounds halves away from zero and handles the carry.
+- If the rounded value's magnitude is ≥ 10^100, return `&Error{Kind: ResultOutOfRange, Msg: "result out of range"}`.
+- Never use `float64`.
+- Tests (`format_test.go`): every row of data-model.md "Result" (`3/10`→`0.3`, `-21/2`→`-10.5`, `0`→`0`, 9999999999³ written out in full, 2^-30 → `0.000000000931322574615478515625`, 2^100 → `1267650600228229401496703205376`, `1/3`→`0.3333333333`, `2/3`→`0.6666666667`, `10/3`→`3.333333333`, `10^15/3`→`333333333333333`, `9999999999/7`→`1428571428`, `(3·10^100 − 1)/3` → `ResultOutOfRange`); plus `-2/3`→`-0.6666666667`, `1/(3·10^99)` (a tiny non-terminating value; check the output has 10 significant digits); and `roundSig` directly: `1.0000000005`→`1.000000001`, `-1.0000000005`→`-1.000000001`, `9.9999999995`→`10`. Build big values with `big.Int` arithmetic, not float literals.
+
+T009 — `eval.go`: `func Eval(e Expr) (*big.Rat, error)`.
+- Type switch on `Number` and `Operation` values. Evaluate `A` then `B`, apply `Add`, `Subtract`, `Multiply`, `Divide` with `big.Rat` (allocate new values, never mutate operands).
+- Before `Quo`, if the divisor is zero return `&Error{Kind: DivisionByZero, Op: Divide, Msg: "division by zero"}`.
+- After every operation, if `!InRange(result)` return `&Error{Kind: ResultOutOfRange, Op: <the op>, Msg: "result out of range"}`.
+- An unknown expression type or op is a programming error: return an `error` (not a `*calc.Error`).
+- Table tests (`eval_test.go`): `0.1 + 0.2 = 3/10`; `1 ÷ 3 × 3 = 1`; `1 − 1 ÷ 3 × 3 = 0`; `10 − 4 ÷ 2 = 8`; a division by zero nested on the right (`1 + 2 ÷ 0`) reports `DivisionByZero` with `Op` `divide`; an out-of-range product (10^60 × 10^60) reports `ResultOutOfRange` with `Op` `multiply`; an intermediate out of range that a later division would bring back (`(10^60 × 10^60) ÷ 10^60`) still errors. Build numbers with `ParseNumber` or `big.Rat` helpers in the test.
+
+T010 — `eval_format_test.go`: Eval then Format for `1 + 2 × 5 = 11`, `10 − 4 ÷ 2 = 8`, `0.1 + 0.2 = 0.3`, `1 ÷ 3 = 0.3333333333`, `1 ÷ 3 × 3 = 1`, `1 − 1 ÷ 3 × 3 = 0`, `-7 × 1.5 = -10.5`, `3 × 5 = 15`. Then `go test -cover ./internal/calc/` must report ≥ 95 %.
+
+Rules: test first (write the test, see it fail, implement). After each task, from `backend/`: `gofmt -l .` prints nothing, `go vet ./...` and `go test ./...` pass. Commit only that task's files (T007 and T008 may be one commit each or T008 amends nothing: two separate commits), Conventional Commits such as `feat(calc): format exact results`, `feat(calc): round non-terminating results to 10 digits`, `feat(calc): evaluate the four operations exactly`, `test(calc): check evaluation end to end`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. Doc comments on exported identifiers; no comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, `go test -cover ./...` output, and anything you had to guess.
+````
+
+### 10. api-skeleton (T011–T013)
+
+````text
+You implement track **api-skeleton** (tasks T011, T012, T013) of a Go calculator backend, test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only these files: `backend/internal/httpapi/middleware.go`, `middleware_test.go`, `handler.go`, `handler_test.go`, `backend/cmd/server/main.go`, `backend/cmd/server/main_test.go`.
+
+Read first: `specs/001-full-stack-calculator/tasks.md` (T011–T013), `specs/001-full-stack-calculator/research.md` (R6), `specs/001-full-stack-calculator/contracts/http-api.md` (health, 404, 405, 500), `CLAUDE.md`, and `backend/internal/httpapi/errors.go` (use `newError`, `writeError`, `writeJSON`, the `Code…` constants and `apiError.Allow`). `go.mod` says `go 1.22`: no standard-library API newer than 1.22.
+
+T011 — `middleware.go`: `func recoverJSON(next http.Handler) http.Handler`. On panic: if the value is `http.ErrAbortHandler`, re-panic it; otherwise `log.Printf` the panic and write `newError(CodeInternalError, "internal error")`. Tests (`middleware_test.go`): a test-only handler that panics gives a JSON 500 with code `INTERNAL_ERROR`; a handler that panics with `http.ErrAbortHandler` re-panics (assert with `recover` in the test).
+
+T012 — `handler.go`: `func NewHandler() http.Handler`.
+- Register on an `http.ServeMux` **without method patterns**: `"/api/health"` and `"/"`. Do **not** register `/api/v1/calculate` (another track adds it later).
+- `/api/health`: GET and HEAD → `writeJSON(w, 200, map[string]string{"status": "ok"})`; any other method → `writeError` with `CodeMethodNotAllowed`, message `use GET or HEAD`, and `Allow: GET, HEAD`.
+- `/` (catch-all): `writeError(w, newError(CodeNotFound, "no route for "+r.URL.Path))`.
+- Wrap the mux in `recoverJSON`.
+- Tests (`handler_test.go`, `httptest` against `NewHandler()`): GET health 200 with `{"status":"ok"}` and JSON `Content-Type`; HEAD health 200; PUT health 405 with `Allow: GET, HEAD` and JSON body; `/api`, `/api/nope`, `/foo` and `/` each give a JSON 404 (and never a redirect: check `rec.Code == 404`).
+
+T013 — `cmd/server/main.go`: build `srv := &http.Server{Addr: ":" + envOr("PORT", "8080"), Handler: httpapi.NewHandler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}` and `log.Fatal(srv.ListenAndServe())`; remove the old `newMux` and its `GET /api/health` pattern; keep `envOr`. Update `main_test.go`: `envOr` with and without the variable set (`t.Setenv`), and health through `httpapi.NewHandler()`. Then run `go run ./cmd/server` in the background, `curl -s localhost:8080/api/health` must print `{"status":"ok"}`, and stop the server.
+
+Rules: test first. After each task, from `backend/`: `gofmt -l .` prints nothing, `go vet ./...` and `go test ./...` pass. Commit only that task's files with Conventional Commits such as `feat(httpapi): recover panics as JSON errors`, `feat(httpapi): route health and JSON 404 without method patterns`, `feat(server): wire the handler with timeouts`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. Doc comments on exported identifiers; no comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, `go test -cover ./...` output, the curl output, and anything you had to guess.
+````
+
+### 11. api-decoder (T014, T028)
+
+````text
+You implement track **api-decoder** (tasks T014 and T028) of a Go calculator backend: a strict JSON decoder for request bodies. Test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only `backend/internal/httpapi/decode.go` and `backend/internal/httpapi/decode_test.go`.
+
+Read first: `specs/001-full-stack-calculator/tasks.md` (T014, T028), `specs/001-full-stack-calculator/research.md` (R1, R2), `specs/001-full-stack-calculator/contracts/http-api.md` (request shape, error catalog, "Which error wins"), `specs/001-full-stack-calculator/data-model.md` (field rules), `CLAUDE.md`, `backend/internal/httpapi/errors.go` (`newError`, `fromCalc`, `Code…` constants) and `backend/internal/calc/` (`ParseNumber`, `ParseOp`, `Number{Value}`, `Operation{Op, A, B}` built as values). `go.mod` says `go 1.22`: no standard-library API newer than 1.22.
+
+Request: `{"expression": E}`; `E` is a JSON number or `{"op": "...", "a": E, "b": E}`.
+
+T014 — `decode.go`:
+- `const maxBodyBytes = 16 << 10` and `const maxDepth = 64`, and `const example = `{"expression": {"op": "add", "a": 1, "b": 2}}``.
+- `func readBody(w http.ResponseWriter, r *http.Request) ([]byte, *apiError)`: `io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))`; a `*http.MaxBytesError` (check with `errors.As`) → `newError(CodeBodyTooLarge, "the body must be at most 16384 bytes")`; any other read error or an empty body → `CodeInvalidJSON`.
+- `func decodeExpression(body []byte) (calc.Expr, *apiError)`:
+  1. `json.Valid(body)` false → `newError(CodeInvalidJSON, "the body is not valid JSON")` (this also covers trailing data and truncated bodies).
+  2. Walk the tokens with `dec := json.NewDecoder(bytes.NewReader(body)); dec.UseNumber()` and a recursive function. The top level must be an object (`json.Delim('{')`) whose only field is `expression` (else `CodeInvalidExpression`, message mentioning the example). An expression is either a `json.Number` → `calc.ParseNumber(string(n))`, mapping its error with `fromCalc` (gives `INVALID_NUMBER` or `NUMBER_OUT_OF_RANGE`) and building `calc.Number{Value: x}`; or an object with exactly the fields `op`, `a`, `b` → `calc.Operation{Op, A, B}`. In T014 handle: unknown fields → `CodeInvalidExpression` `unknown field "x"`; missing `op`, `a` or `b` → `CodeInvalidExpression` (`missing field "b"`); `op` that `calc.ParseOp` rejects → `newError(CodeUnknownOperation, "unknown operation \"mod\"; use add, subtract, multiply or divide")`; an operand that is a string → `CodeInvalidExpression` with message `a must be a number or an operation, for example ` + example (use the field name `a` or `b`). Process fields in document order; the first problem found wins.
+- Table tests (`decode_test.go`): a lone number `{"expression": 5}`; `1 + 2 × 5` as a tree (check the structure); `{}`; missing `b`; `"op": "mod"`; `"a": "2"` (check the exact message in `contracts/http-api.md` example 6); broken JSON; and `readBody` with an empty body and with a 17 KB body (use `httptest.NewRequest` and `httptest.NewRecorder`).
+
+T028 — finish strictness in `decode.go`:
+- Duplicate fields in any object → `CodeInvalidExpression` (`duplicate field "a"`); wrong case (`"OP"`, `"Expression"`) is an unknown field; `null`, `true`/`false` and arrays as operands → `CodeInvalidExpression`; a top-level array, number, string or `null` → `CodeInvalidExpression`; `op` that is not a string (`"op": 5`) → `CodeInvalidExpression` (`op must be a string`); an exponent number (`1e5`) → `INVALID_NUMBER` via `fromCalc`; an out-of-range operand → `NUMBER_OUT_OF_RANGE`.
+- Depth: a number has depth 0; the `expression` wrapper does not count; an operation nested at level k (the top operation is level 1) is rejected with `newError(CodeExpressionTooDeep, "the expression is nested deeper than 64 levels")` when k > 64, checked before descending further.
+- One table row per case, plus: 64 nested operations accepted and 65 rejected (build the JSON with a loop); "first problem in document order wins" (an unknown op before a bad number → `UNKNOWN_OPERATION`; a bad number before an unknown op → `INVALID_NUMBER`); trailing data after the object → `INVALID_JSON`.
+- `go test -cover ./internal/httpapi/` must cover `decode.go` ≥ 90 % (check with `go test -coverprofile` and `go tool cover -func`).
+
+Rules: test first. After each task, from `backend/`: `gofmt -l .` prints nothing, `go vet ./...` and `go test ./...` pass. Commit only your two files with Conventional Commits such as `feat(httpapi): read and decode request bodies`, `feat(httpapi): reject duplicates, nulls and deep expressions`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. No comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, the coverage of `decode.go`, and anything you had to guess.
+````
+
+### 12. ui-client (T016, T017)
+
+````text
+You implement track **ui-client** (tasks T016 and T017) of a React + TypeScript calculator frontend: the request serializer and the API client. Test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only `frontend/src/api/serialize.ts`, `serialize.test.ts`, `calculate.ts`, `calculate.test.ts`.
+
+Read first: `specs/001-full-stack-calculator/tasks.md` (T016, T017), `specs/001-full-stack-calculator/research.md` (R5, R7), `specs/001-full-stack-calculator/contracts/http-api.md`, `CLAUDE.md`, and `frontend/src/api/types.ts` (`Expression`, `CalcOutcome`). In `frontend/`, run `npm ci` first if `node_modules` is missing. Tests use Vitest (`vi.fn`, `vi.useFakeTimers`).
+
+T016 — `serialize.ts`: `export function serialize(e: Expression): string`. Build the JSON text by hand: `{"expression":` + node + `}`, where an operation is `{"op":"<op>","a":<a>,"b":<b>}` and a number is its `digits` with a trailing `.` removed, checked against `/^-?(0|[1-9]\d*)(\.\d+)?$/` (throw an `Error` if it does not match: that is a bug upstream, not user input). Never pass a JavaScript `number` to `JSON.stringify`. Tests: a lone number; `1 + 2 × 5` (compare the exact string); `5.` → `5`; `-0.` → `-0`; a 30-digit number kept digit for digit; a negative number; an invalid digits string throws; every output parses with `JSON.parse`.
+
+T017 — `calculate.ts`: `export const TIMEOUT_MS = 5000` and `export async function calculate(e: Expression, signal?: AbortSignal): Promise<CalcOutcome>`.
+- One internal `AbortController`; abort it after `TIMEOUT_MS` (`setTimeout`, cleared when done) and when the caller's `signal` aborts (add an `abort` listener; if it is already aborted, abort at once). Do not use `AbortSignal.any` or `AbortSignal.timeout`.
+- `fetch('/api/v1/calculate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: serialize(e), signal })`.
+- Contract check: status 200 and a JSON body whose `result` is a string matching `/^-?(0|[1-9]\d*)(\.\d*[1-9])?$/` → `{ kind: 'ok', result }`; status ≥ 400 and a JSON body `{ error: { code: string, message: string } }` → `{ kind: 'error', code, message }`; anything else (network error, abort, timeout, non-JSON body, empty body, wrong shapes, a malformed `result`) → `{ kind: 'unavailable' }`. Never throw.
+- Tests with `vi.stubGlobal('fetch', ...)` returning `new Response(...)`: 200 ok; 200 with `"result":"1e5"` → unavailable; 422 error; 400 error; JSON 500 `INTERNAL_ERROR` → error; empty 500 → unavailable; HTML 502 → unavailable; fetch rejecting (network error) → unavailable; a fetch that never resolves until aborted → unavailable after `TIMEOUT_MS` with fake timers; caller abort → unavailable; check the request method, URL, header and body.
+
+Rules: test first. After each task, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test` pass. Commit only that task's files with Conventional Commits such as `feat(api): serialize expressions without JavaScript numbers`, `feat(api): call the calculate endpoint with a timeout`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. One-line doc comments on exports; no comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, `npm test` output, and anything you had to guess.
+````
+
+### 13. ui-keypad (T018, T019)
+
+````text
+You implement track **ui-keypad** (tasks T018 and T019) of a React + TypeScript calculator: the pure keypad reducer. Test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only `frontend/src/calculator/keypad.ts` and `frontend/src/calculator/keypad.test.ts`.
+
+Read first, carefully: `specs/001-full-stack-calculator/contracts/keypad.md` (State and the Transitions table: every row is a test case), `specs/001-full-stack-calculator/tasks.md` (T018, T019), `CLAUDE.md`, and `frontend/src/calculator/tokens.ts` (`Token`, `Key`, `KeypadState` with `tokens`, `phase`, `result`, `hint`, `failure`, `requestId`; `Action`; `initialState`). In `frontend/`, run `npm ci` first if `node_modules` is missing.
+
+Write `export function reduce(state: KeypadState, action: Action): KeypadState` (pure, never mutates its input) plus exported constants `MAX_DIGITS = 10`, `MAX_OPERATORS = 32`, `HINT_INCOMPLETE = 'Complete the expression'`, `HINT_TOO_LONG = 'Expression too long'`. Number tokens hold their text (`"12.5"`, `"-3"`, a lone `"-"` while a negative number is being started); "digits" counts every digit except a lone leading `0` before the point. A hint clears on the next accepted key.
+
+T018 — every `editing` row of the table for digits, point, sign, the four operators (including `subtract` starting a negative number when no number is open, "any operator after a lone `-` is ignored", replacement of an operator other than subtract, the 32-operator cap with `HINT_TOO_LONG`), backspace (one character of an open number, dropping the token when nothing is left; a whole frozen number or operator), and clear (`{ ...initialState, requestId: state.requestId + 1 }`).
+
+T019 — the rest: `equals` (no tokens → ignore; last is an operator or a lone `-` → `hint: HINT_INCOMPLETE`; otherwise `phase: 'pending'`, `requestId + 1`, hint cleared); `pending` ignores every key but clear; a `response` action applies only when `action.requestId === state.requestId` and the phase is `pending`: an `ok` outcome → `phase: 'result'`, `result` set, `failure: null`; an error or unavailable outcome → `phase: 'error'`, `failure: outcome`, tokens kept; a non-matching `requestId` leaves the state unchanged. In `result`: digit or point start a new expression with that key; an operator (subtract included, not a negative sign) → tokens `[{kind:'number', text: result, frozen: true}, operator]`, phase `editing`; sign → tokens `[frozen negated result]`, phase `editing`; backspace and equals ignored. In `error`: any key but clear clears `failure`, sets phase `editing`, then applies the key to the kept tokens with the editing rules.
+
+Tests (`keypad.test.ts`): a table with one row per transition row of the contract (build the start state, apply the action, compare the result), plus sequences: `1 + 2 × 5 =`; `3 × − 2`; `− 5 × 2`; `0.0000000001` then an 11th digit ignored; 33 operators; `=`, `C`, a new expression, `=`, then a response for the first `requestId` ignored and one for the second applied; result `3` then `× 5`; result `3` then `±`. Also check that `reduce` does not mutate the input state.
+
+Rules: test first. After each task, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test` pass. Commit only your two files with Conventional Commits such as `feat(keypad): handle editing keys`, `feat(keypad): handle equals, responses and results`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. Keep helpers small and named; no comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, `npm test` output, and any table row you found ambiguous and how you read it.
+````
+
+### 14. ui-expression (T020, T031)
+
+````text
+You implement track **ui-expression** (tasks T020 and T031) of a React + TypeScript calculator: the tree builder and the user messages. Test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only `frontend/src/calculator/toExpression.ts`, `toExpression.test.ts`, `messages.ts`, `messages.test.ts`.
+
+Read first: `specs/001-full-stack-calculator/contracts/keypad.md` ("From tokens to an expression" and "Messages"), `specs/001-full-stack-calculator/tasks.md` (T020, T031), `CLAUDE.md`, `frontend/src/api/types.ts` (`Expression`, `ErrorCode`, `CalcOutcome`) and `frontend/src/calculator/tokens.ts` (`Token`, `Failure`). In `frontend/`, run `npm ci` first if `node_modules` is missing.
+
+T020 — `toExpression.ts`: `export function toExpression(tokens: Token[]): Expression`, by precedence climbing: level 1 `add`/`subtract`, level 2 `multiply`/`divide`, both grouping from the left. Numbers become `{ kind: 'number', digits: token.text }` (keep the text as is, including a trailing `.`; the serializer handles it). The input must alternate number, operator, number… and end with a number that is not a lone `-`; otherwise throw an `Error` (it is a bug in the caller). Table tests (`toExpression.test.ts`): `1 + 2 × 5` → `add(1, multiply(2, 5))`; `10 − 4 − 2` → `subtract(subtract(10, 4), 2)`; `8 ÷ 2 ÷ 2`; `2 × 3 + 4 × 5`; `3 × -2` (negative number token); a lone number; a frozen result token; and the invalid inputs that throw (empty, ends with an operator, a lone `-`, two numbers in a row).
+
+T031 — `messages.ts`: `export function messageFor(failure: Failure): string` with exactly the texts of the "Messages" table in `keypad.md` for the P1–P2 codes (`DIVISION_BY_ZERO` → `Cannot divide by zero`, …, `INTERNAL_ERROR` → `Server error. Try again.`), `Something went wrong. Try again.` for any other code, and `Service unavailable. Try again.` for `{ kind: 'unavailable' }`. Keep the table as a `Record<ErrorCode, string>` so the compiler checks every code is present. Table tests (`messages.test.ts`): one row per code, an unknown code, and unavailable.
+
+Rules: test first. After each task, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test` pass. Commit only that task's files with Conventional Commits such as `feat(calculator): build expression trees with precedence`, `feat(calculator): map failures to user messages`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. One-line doc comments on exports; no comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, `npm test` output, and anything you had to guess.
+````
+
+### 15. ui-shell (T021, T022)
+
+````text
+You implement track **ui-shell** (tasks T021 and T022) of a React + TypeScript calculator: two presentational components. Test first, one commit per task. Work only in your current working directory (a git worktree on its own branch). Do not push, do not open PRs, do not edit `specs/` or `docs/`, and touch only `frontend/src/components/Display.tsx`, `Display.test.tsx`, `Keypad.tsx`, `Keypad.test.tsx`.
+
+Read first: `specs/001-full-stack-calculator/contracts/keypad.md` ("Keys", focus rules), `specs/001-full-stack-calculator/tasks.md` (T021, T022), `CLAUDE.md`, and `frontend/src/calculator/tokens.ts` (`Token`, `Key`, `Digit`). In `frontend/`, run `npm ci` first if `node_modules` is missing. Tests use Vitest + Testing Library (`@testing-library/react`, `@testing-library/user-event`; `jest-dom` matchers are set up in `src/test/setup.ts`). No CSS files in this track: use these class names, styles come later.
+
+T021 — `Display.tsx`: `export function Display(props: { tokens: Token[]; result: string | null; message: string | null; pending: boolean })`.
+- A `<div className="display">` with two lines: `<div className="display-expression">` showing the tokens joined by spaces (operators as `+ − × ÷`, numbers as their text), and `<div className="display-result" role="status" aria-live="polite">` showing `Calculating…` when `pending`, else `message` when set, else `result` when set, else nothing.
+- Tests (`Display.test.tsx`): an expression with every operator symbol; a result; a message wins over a result; pending shows `Calculating…`; the result line has `role="status"`.
+
+T022 — `Keypad.tsx`: `export function Keypad(props: { onKey: (key: Key) => void; pending: boolean })`.
+- A `<div className="keypad">` grid of `<button type="button">` in this order: `C`, `⌫`, `±`, `÷` / `7`, `8`, `9`, `×` / `4`, `5`, `6`, `−` / `1`, `2`, `3`, `+` / `0`, `.`, `=`. Each button's visible text is that symbol and its `aria-label` is the name from `keypad.md` ("clear", "backspace", "toggle sign", "divide", "seven", …, "zero", "decimal point", "equals", "multiply", "subtract", "add").
+- Clicking calls `onKey` with the matching `Key` (`{type:'digit', digit:'7'}`, `{type:'operator', op:'divide'}`, `{type:'clear'}`, …).
+- Every button but `C` has `disabled={pending}`.
+- `onMouseDown={(e) => e.preventDefault()}` on every button, so a mouse click does not move focus to the key.
+- Tests (`Keypad.test.tsx`): every button found by its accessible name; clicking each calls `onKey` with the right key (a table); with `pending`, every button but "clear" is disabled and "clear" still calls `onKey`; a `mouseDown` event on a key is default-prevented (`fireEvent.mouseDown` returns `false`).
+
+Rules: test first. After each task, from `frontend/`: `npm run lint`, `npx tsc -b`, `npm test` pass. Commit only that task's files with Conventional Commits such as `feat(ui): render the two-line display`, `feat(ui): render the keypad buttons`. End each message with a blank line and `Co-Authored-By: Claude Haiku 5.5 <noreply@anthropic.com>`. Never skip git hooks. Function components only; no comments that restate code.
+
+Reply with: your branch name, the commit hashes and messages, `npm test` output, and anything you had to guess.
+````
