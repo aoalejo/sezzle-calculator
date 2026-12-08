@@ -54,6 +54,14 @@ func root(degree, b *big.Rat) (*big.Rat, bool, error) {
 // exactRoot reads f at 15 significant digits and returns that decimal if its
 // power of the given degree equals absB exactly, or nil if it does not.
 func exactRoot(f float64, degree int64, absB *big.Rat) *big.Rat {
+	if degree == 2 {
+		// Square roots of rationals whose numerator and denominator are perfect
+		// squares are exact at any length, not only within float64's 15 digits.
+		num, den := new(big.Int).Sqrt(absB.Num()), new(big.Int).Sqrt(absB.Denom())
+		if new(big.Int).Mul(num, num).Cmp(absB.Num()) == 0 && new(big.Int).Mul(den, den).Cmp(absB.Denom()) == 0 {
+			return new(big.Rat).SetFrac(num, den)
+		}
+	}
 	c, ok := new(big.Rat).SetString(strconv.FormatFloat(f, 'g', 15, 64))
 	if !ok {
 		return nil

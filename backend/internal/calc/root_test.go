@@ -1,6 +1,9 @@
 package calc
 
-import "testing"
+import (
+	"math/big"
+	"testing"
+)
 
 func TestRootValues(t *testing.T) {
 	tests := []struct {
@@ -74,5 +77,17 @@ func TestRootApproximateFlagPropagates(t *testing.T) {
 	e := Operation{Op: Multiply, A: op(t, Root, "2", "2"), B: op(t, Root, "2", "2")}
 	if _, approx, err := Eval(e); err != nil || !approx {
 		t.Errorf("(approx %v, err %v), want approx", approx, err)
+	}
+}
+
+func TestRootExactLongSquare(t *testing.T) {
+	root, _ := new(big.Int).SetString("1234567890123456789", 10)
+	square := new(big.Rat).SetInt(new(big.Int).Mul(root, root))
+	got, approx, err := Eval(Operation{Op: Root, A: Number{Value: big.NewRat(2, 1)}, B: Number{Value: square}})
+	if err != nil || approx {
+		t.Fatalf("Eval = %v, approx %v, err %v; want an exact root", got, approx, err)
+	}
+	if got.RatString() != "1234567890123456789" {
+		t.Errorf("√(1234567890123456789²) = %s", got.RatString())
 	}
 }
