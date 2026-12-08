@@ -51,6 +51,9 @@ func TestErrorCatalogOverHTTP(t *testing.T) {
 			if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
 				t.Errorf("Content-Type = %q", got)
 			}
+			if tt.status == http.StatusMethodNotAllowed && rec.Header().Get("Allow") != "POST" {
+				t.Errorf("Allow = %q, want POST", rec.Header().Get("Allow"))
+			}
 			var body errorBody
 			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 				t.Fatalf("body is not the error envelope: %v (body %s)", err, rec.Body)
