@@ -176,7 +176,7 @@ func (w walker) opName() (calc.Op, *apiError) {
 	}
 	name, ok := tok.(string)
 	if !ok {
-		return "", invalidExpression("op must be a string")
+		return "", invalidExpression(fmt.Sprintf("%q must be a string", "op"))
 	}
 	op, ok := calc.ParseOp(name)
 	if !ok {
