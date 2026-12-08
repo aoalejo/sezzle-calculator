@@ -12,15 +12,15 @@ describe('Spinner', () => {
     const { container } = render(<Spinner />)
     const span = container.querySelector('span')!
     expect(span).toHaveAttribute('aria-hidden', 'true')
-    expect(span.textContent).toBe('⡿')
+    expect(span.textContent).toBe('⠟')
     act(() => {
       vi.advanceTimersByTime(80)
     })
-    expect(span.textContent).toBe('⣟')
+    expect(span.textContent).toBe('⠯')
     act(() => {
-      vi.advanceTimersByTime(80 * 7)
+      vi.advanceTimersByTime(80 * 5)
     })
-    expect(span.textContent).toBe('⡿')
+    expect(span.textContent).toBe('⠟')
   })
 
   it('stays on the first frame when the user prefers reduced motion', () => {
@@ -30,7 +30,7 @@ describe('Spinner', () => {
     act(() => {
       vi.advanceTimersByTime(400)
     })
-    expect(container.textContent).toBe('⡿')
+    expect(container.textContent).toBe('⠟')
     vi.unstubAllGlobals()
   })
 })
