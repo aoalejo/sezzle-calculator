@@ -41,6 +41,13 @@ func newHandler(staticDir string) http.Handler {
 			api.ServeHTTP(w, r)
 			return
 		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			_, _ = w.Write([]byte(`{"error":{"code":"METHOD_NOT_ALLOWED","message":"use GET or HEAD"}}`))
+			return
+		}
 		files.ServeHTTP(w, r)
 	})
 }
