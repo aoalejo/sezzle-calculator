@@ -29,14 +29,17 @@ func Eval(e Expr) (*big.Rat, bool, error) {
 		if err != nil {
 			return nil, false, err
 		}
-		r, err := apply(e.Op, a, b)
-		return r, aApprox || bApprox, err
+		r, approx, err := apply(e.Op, a, b)
+		return r, aApprox || bApprox || approx, err
 	}
 	return nil, false, fmt.Errorf("calc: unknown expression %T", e)
 }
 
-func apply(op Op, a, b *big.Rat) (*big.Rat, error) {
+// apply computes one operation. The bool is true when the result itself went
+// through a float64 step.
+func apply(op Op, a, b *big.Rat) (*big.Rat, bool, error) {
 	r := new(big.Rat)
+	approx := false
 	switch op {
 	case Add:
 		r.Add(a, b)
@@ -46,17 +49,22 @@ func apply(op Op, a, b *big.Rat) (*big.Rat, error) {
 		r.Mul(a, b)
 	case Divide:
 		if b.Sign() == 0 {
-			return nil, &Error{Kind: DivisionByZero, Op: Divide, Msg: "division by zero"}
+			return nil, false, &Error{Kind: DivisionByZero, Op: Divide, Msg: "division by zero"}
 		}
 		r.Quo(a, b)
 	case Percentage:
 		r.Mul(a, b)
 		r.Quo(r, big.NewRat(100, 1))
+	case Power:
+		var err error
+		if r, approx, err = power(a, b); err != nil {
+			return nil, false, err
+		}
 	default:
-		return nil, fmt.Errorf("calc: unknown operation %q", op)
+		return nil, false, fmt.Errorf("calc: unknown operation %q", op)
 	}
 	if !InRange(r) {
-		return nil, &Error{Kind: ResultOutOfRange, Op: op, Msg: "result out of range"}
+		return nil, false, outOfRange(op)
 	}
-	return r, nil
+	return r, approx, nil
 }

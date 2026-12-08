@@ -30,7 +30,7 @@ func TestErrorCatalogOverHTTP(t *testing.T) {
 		{"string operand", http.MethodPost, "/api/v1/calculate", `{"expression": {"op": "add", "a": "2", "b": 3}}`, http.StatusBadRequest, "INVALID_EXPRESSION"},
 		{"unknown field", http.MethodPost, "/api/v1/calculate", `{"expression": {"op": "add", "a": 1, "b": 2, "c": 3}}`, http.StatusBadRequest, "INVALID_EXPRESSION"},
 		{"null expression", http.MethodPost, "/api/v1/calculate", `{"expression": null}`, http.StatusBadRequest, "INVALID_EXPRESSION"},
-		{"unknown operation", http.MethodPost, "/api/v1/calculate", `{"expression": {"op": "power", "a": 2, "b": 3}}`, http.StatusBadRequest, "UNKNOWN_OPERATION"},
+		{"unknown operation", http.MethodPost, "/api/v1/calculate", `{"expression": {"op": "mod", "a": 2, "b": 3}}`, http.StatusBadRequest, "UNKNOWN_OPERATION"},
 		{"exponent notation", http.MethodPost, "/api/v1/calculate", `{"expression": {"op": "add", "a": 1e5, "b": 1}}`, http.StatusBadRequest, "INVALID_NUMBER"},
 		{"operand out of range", http.MethodPost, "/api/v1/calculate", `{"expression": {"op": "add", "a": ` + strings.Repeat("1", 101) + `, "b": 1}}`, http.StatusBadRequest, "NUMBER_OUT_OF_RANGE"},
 		{"expression too deep", http.MethodPost, "/api/v1/calculate", `{"expression": ` + deep + `}`, http.StatusBadRequest, "EXPRESSION_TOO_DEEP"},
