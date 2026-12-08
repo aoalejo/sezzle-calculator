@@ -65,6 +65,9 @@ const pendingRows: Row[] = [
   { name: 'pending ignores digits', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(digit('4')), expected: {} },
   { name: 'pending ignores equals', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(equals), expected: {} },
   { name: 'pending ignores backspace', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(backspace), expected: {} },
+  { name: 'pending ignores operators', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(operator('multiply')), expected: {} },
+  { name: 'pending ignores point', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(point), expected: {} },
+  { name: 'pending ignores sign', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(sign), expected: {} },
   { name: 'pending clears on clear and bumps requestId', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(clear), expected: { phase: 'editing', tokens: [], requestId: 2 } },
   { name: 'matching ok response shows the result', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: answer(1, ok('3')), expected: { phase: 'result', result: '3', failure: null } },
   { name: 'matching error response keeps the tokens', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: answer(1, divisionByZero), expected: { phase: 'error', failure: divisionByZero } },
@@ -72,6 +75,7 @@ const pendingRows: Row[] = [
   { name: 'response with another requestId is ignored', start: { phase: 'pending', tokens: expressionTokens, requestId: 3 }, action: answer(1, ok('3')), expected: {} },
   { name: 'error response with another requestId is ignored', start: { phase: 'pending', tokens: expressionTokens, requestId: 3 }, action: answer(2, divisionByZero), expected: {} },
   { name: 'response while editing is ignored', start: { tokens: expressionTokens, requestId: 1 }, action: answer(1, ok('3')), expected: {} },
+  { name: 'response while showing a result is ignored', start: { phase: 'result', tokens: expressionTokens, result: '3', requestId: 1 }, action: answer(1, ok('4')), expected: {} },
 ]
 
 const resultStart: Partial<KeypadState> = { phase: 'result', tokens: expressionTokens, result: '3', requestId: 1 }
@@ -84,6 +88,7 @@ const resultRows: Row[] = [
   { name: 'result: sign negates the frozen result', start: resultStart, action: press(sign), expected: { phase: 'editing', tokens: [num('-3', true)], result: null } },
   { name: 'result: backspace is ignored', start: resultStart, action: press(backspace), expected: {} },
   { name: 'result: equals is ignored', start: resultStart, action: press(equals), expected: {} },
+  { name: 'result: sign on a zero result gives a frozen -0', start: { ...resultStart, result: '0' }, action: press(sign), expected: { phase: 'editing', tokens: [num('-0', true)], result: null } },
   { name: 'result: clear starts over', start: resultStart, action: press(clear), expected: { phase: 'editing', tokens: [], result: null, requestId: 2 } },
 ]
 
@@ -127,7 +132,10 @@ const editingRows: Row[] = [
   { name: 'sign negates an open number', start: { tokens: [num('5')] }, action: press(sign), expected: { tokens: [num('-5')] } },
   { name: 'sign makes a negative number positive', start: { tokens: [num('-5')] }, action: press(sign), expected: { tokens: [num('5')] } },
   { name: 'sign negates a frozen number and keeps it frozen', start: { tokens: [num('3', true)] }, action: press(sign), expected: { tokens: [num('-3', true)] } },
-  { name: 'sign negates a number ending in the point', start: { tokens: [num('0.')] }, action: press(sign), expected: { tokens: [num('-0.')] } },
+  { name: 'sign is ignored on 0.', start: { tokens: [num('0.')] }, action: press(sign), expected: {} },
+  { name: 'sign is ignored on -0.', start: { tokens: [num('-0.')] }, action: press(sign), expected: {} },
+  { name: 'sign negates a frozen zero into a frozen -0', start: { tokens: [num('0', true)] }, action: press(sign), expected: { tokens: [num('-0', true)] } },
+  { name: 'sign negates 0.5', start: { tokens: [num('0.5')] }, action: press(sign), expected: { tokens: [num('-0.5')] } },
   { name: 'sign is ignored on a lone minus', start: { tokens: [num('-')] }, action: press(sign), expected: {} },
   { name: 'sign is ignored on an empty expression', start: {}, action: press(sign), expected: {} },
   { name: 'sign is ignored after an operator', start: { tokens: [num('1'), oper('add')] }, action: press(sign), expected: {} },
@@ -153,6 +161,8 @@ const editingRows: Row[] = [
   { name: 'backspace on a lone minus drops it', start: { tokens: [num('-')] }, action: press(backspace), expected: { tokens: [] } },
   { name: 'backspace on a negative number leaves the minus', start: { tokens: [num('-5')] }, action: press(backspace), expected: { tokens: [num('-')] } },
   { name: 'backspace on 0. leaves 0', start: { tokens: [num('0.')] }, action: press(backspace), expected: { tokens: [num('0')] } },
+  { name: 'backspace on -0. leaves -0', start: { tokens: [num('-0.')] }, action: press(backspace), expected: { tokens: [num('-0')] } },
+  { name: 'backspace on -0 leaves a lone minus', start: { tokens: [num('-0')] }, action: press(backspace), expected: { tokens: [num('-')] } },
   { name: 'backspace drops a frozen number whole', start: { tokens: [num('3', true)] }, action: press(backspace), expected: { tokens: [] } },
   { name: 'backspace drops a trailing operator', start: { tokens: [num('1'), oper('add')] }, action: press(backspace), expected: { tokens: [num('1')] } },
   { name: 'backspace on an empty expression is ignored', start: {}, action: press(backspace), expected: {} },

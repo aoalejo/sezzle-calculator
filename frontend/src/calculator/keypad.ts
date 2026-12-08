@@ -23,7 +23,7 @@ export function reduce(state: KeypadState, action: Action): KeypadState {
     case 'pending':
       return action.key.type === 'clear' ? clear(state) : state
     case 'result':
-      return pressResult(state, action.key)
+      return pressResult(state, state.result!, action.key)
     case 'error':
       return pressEditing({ ...state, phase: 'editing', failure: null }, action.key)
   }
@@ -35,9 +35,7 @@ function respond(state: KeypadState, requestId: number, outcome: CalcOutcome): K
   return { ...state, phase: 'error', failure: outcome }
 }
 
-function pressResult(state: KeypadState, key: Key): KeypadState {
-  const { result } = state
-  if (result === null) return state
+function pressResult(state: KeypadState, result: string, key: Key): KeypadState {
   switch (key.type) {
     case 'digit':
     case 'point':
@@ -109,7 +107,7 @@ function typePoint(state: KeypadState): KeypadState {
 function toggleSign(state: KeypadState): KeypadState {
   const { tokens } = state
   const last = lastToken(tokens)
-  if (last?.kind !== 'number' || !/\d/.test(last.text)) return state
+  if (last?.kind !== 'number' || countDigits(last.text) === 0) return state
   return withTokens(state, replaceLast(tokens, { ...last, text: toggleLeadingMinus(last.text) }))
 }
 
