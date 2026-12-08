@@ -1,0 +1,77 @@
+import { useEffect, useReducer } from 'react'
+import { calculate } from '../api/calculate'
+import { reduce } from '../calculator/keypad'
+import { messageFor } from '../calculator/messages'
+import { toExpression } from '../calculator/toExpression'
+import { initialState, type Digit, type Key } from '../calculator/tokens'
+import { Display } from './Display'
+import { Keypad } from './Keypad'
+import './Calculator.css'
+
+const DIGITS: Digit[] = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+
+const KEYBOARD = new Map<string, Key>([
+  ...DIGITS.map((digit): [string, Key] => [digit, { type: 'digit', digit }]),
+  ['.', { type: 'point' }],
+  ['+', { type: 'operator', op: 'add' }],
+  ['-', { type: 'operator', op: 'subtract' }],
+  ['*', { type: 'operator', op: 'multiply' }],
+  ['x', { type: 'operator', op: 'multiply' }],
+  ['X', { type: 'operator', op: 'multiply' }],
+  ['/', { type: 'operator', op: 'divide' }],
+  ['Enter', { type: 'equals' }],
+  ['=', { type: 'equals' }],
+  ['Backspace', { type: 'backspace' }],
+  ['Escape', { type: 'clear' }],
+  ['Delete', { type: 'clear' }],
+])
+
+const PREVENT_DEFAULT = new Set(['/', 'Enter'])
+
+function isEditable(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  )
+}
+
+export function Calculator() {
+  const [state, dispatch] = useReducer(reduce, initialState)
+  const { phase, requestId, tokens } = state
+
+  useEffect(() => {
+    if (phase !== 'pending') return
+    const controller = new AbortController()
+    calculate(toExpression(tokens), controller.signal).then((outcome) => {
+      dispatch({ type: 'response', requestId, outcome })
+    })
+    return () => controller.abort()
+  }, [phase, requestId, tokens])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || isEditable(event.target)) return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof HTMLButtonElement && (event.key === 'Enter' || event.key === ' ')) return
+      const key = KEYBOARD.get(event.key)
+      if (!key) return
+      // Holding Enter must not resend after every failed response.
+      if (event.repeat && key.type === 'equals') return
+      if (PREVENT_DEFAULT.has(event.key)) event.preventDefault()
+      dispatch({ type: 'key', key })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const message = state.hint ?? (state.failure ? messageFor(state.failure) : null)
+
+  return (
+    <main className="calculator">
+      <Display tokens={tokens} result={state.result} pending={phase === 'pending'} message={message} />
+      <Keypad onKey={(key) => dispatch({ type: 'key', key })} pending={phase === 'pending'} />
+    </main>
+  )
+}
