@@ -133,8 +133,8 @@ cd frontend && npm run coverage
 Go: table-driven tests for every operation, rounding edge and error, `httptest` for every status
 code. Frontend: Vitest + Testing Library from the user's side with a mocked `fetch`, plus a table
 test for every keypad transition. CI runs format, vet, tests with coverage, lint and build on every
-pull request. On the final `main`: Go 95.1 % of statements (`calc` 98.3 %, `httpapi` 94.2 %);
-frontend 284 tests, 100 % lines and 97.4 % branches. Full report: [`docs/COVERAGE.md`](docs/COVERAGE.md).
+pull request. On the final `main`: Go 94.6 % of statements (`calc` 98.3 %, `httpapi` 94.2 %);
+frontend 304 tests, 100 % lines and 97.45 % branches. Full report: [`docs/COVERAGE.md`](docs/COVERAGE.md).
 
 ## Next steps
 
