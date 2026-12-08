@@ -19,7 +19,8 @@ export function Display(props: {
   const expression = tokens
     .map((token) => (token.kind === 'number' ? token.text : symbols[token.op]))
     .join(' ')
-  const status = pending ? 'Calculating…' : (message ?? result ?? '')
+  const empty = tokens.length === 0 && result === null && message === null
+  const status = pending ? 'Calculating…' : (message ?? result ?? (empty ? '0' : ''))
   const expressionRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
 

@@ -51,4 +51,9 @@ describe('Display', () => {
     expect(status).toHaveTextContent('0.3')
     expect(status).toHaveAttribute('aria-live', 'polite')
   })
+
+  it('shows 0 when nothing has been typed', () => {
+    render(<Display tokens={[]} result={null} message={null} pending={false} />)
+    expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
+  })
 })

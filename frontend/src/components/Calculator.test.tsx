@@ -296,7 +296,7 @@ describe('Calculator cancellation', () => {
     await press(user, 'clear')
 
     expect(expression()).toHaveTextContent(/^$/)
-    expect(screen.getByRole('status')).toHaveTextContent(/^$/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^0$/)
     expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(true)
   })
 
