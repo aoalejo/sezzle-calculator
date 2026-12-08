@@ -51,6 +51,21 @@ func TestHealthRejectsOtherMethods(t *testing.T) {
 	}
 }
 
+func TestUncleanPathsAreJSON404WithoutRedirect(t *testing.T) {
+	for _, target := range []string{"http://example.com//api/health", "http://example.com/api/../x", "http://example.com/api/health/"} {
+		t.Run(target, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			NewHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("status = %d, want 404 (Location %q)", rec.Code, rec.Header().Get("Location"))
+			}
+			if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+				t.Errorf("Content-Type = %q", got)
+			}
+		})
+	}
+}
+
 func TestUnknownPathsAreJSON404(t *testing.T) {
 	for _, path := range []string{"/api", "/api/nope", "/foo", "/"} {
 		t.Run(path, func(t *testing.T) {

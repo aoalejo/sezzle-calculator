@@ -2,14 +2,21 @@ package httpapi
 
 import "net/http"
 
-// NewHandler returns the HTTP handler for the whole API. Routes are registered
-// without method patterns so that every error, including 405, is a JSON
-// response; each handler checks the method itself.
+// NewHandler returns the HTTP handler for the whole API. It dispatches on the
+// exact path instead of using http.ServeMux, because ServeMux answers unclean
+// paths such as "//api/health" or "/api/../x" with an HTML redirect, and every
+// response of this API must be JSON. Each route checks the method itself.
 func NewHandler() http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/api/health", handleHealth)
-	mux.HandleFunc("/", handleNotFound)
-	return recoverJSON(mux)
+	return recoverJSON(http.HandlerFunc(route))
+}
+
+func route(w http.ResponseWriter, r *http.Request) {
+	switch r.URL.Path {
+	case "/api/health":
+		handleHealth(w, r)
+	default:
+		handleNotFound(w, r)
+	}
 }
 
 func handleHealth(w http.ResponseWriter, r *http.Request) {
