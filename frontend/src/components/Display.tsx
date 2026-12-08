@@ -22,7 +22,9 @@ export function Display(props: {
 
   return (
     <div className="display">
-      <div className="display-expression">{expression}</div>
+      <div className="display-expression" role="group" aria-label="expression">
+        {expression}
+      </div>
       <div className="display-result" role="status" aria-live="polite">
         {status}
       </div>

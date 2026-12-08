@@ -19,17 +19,15 @@ describe('Display', () => {
       op('divide'),
       num('-5.5'),
     ]
-    const { container } = render(<Display tokens={tokens} result={null} message={null} pending={false} />)
+    render(<Display tokens={tokens} result={null} message={null} pending={false} />)
 
-    expect(container.querySelector('.display-expression')).toHaveTextContent('1 + 2 − 3 × 4 ÷ -5.5')
+    expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent('1 + 2 − 3 × 4 ÷ -5.5')
   })
 
   it('shows the result on the second line', () => {
-    const { container } = render(
-      <Display tokens={[num('2')]} result="11" message={null} pending={false} />,
-    )
+    render(<Display tokens={[num('2')]} result="11" message={null} pending={false} />)
 
-    expect(container.querySelector('.display-result')).toHaveTextContent('11')
+    expect(screen.getByRole('status')).toHaveTextContent('11')
   })
 
   it('shows the message instead of the result when both are set', () => {
@@ -52,6 +50,5 @@ describe('Display', () => {
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('0.3')
     expect(status).toHaveAttribute('aria-live', 'polite')
-    expect(status).toHaveClass('display-result')
   })
 })

@@ -46,17 +46,34 @@ describe('Keypad', () => {
     expect(onKey).toHaveBeenCalledWith(key)
   })
 
-  it('disables every key but clear while pending', () => {
+  it('renders the keys inside a group named keypad', () => {
+    render(<Keypad onKey={() => {}} pending={false} />)
+
+    expect(screen.getByRole('group', { name: 'keypad' })).toBeInTheDocument()
+  })
+
+  it('marks every key but clear as aria-disabled while pending', () => {
     render(<Keypad onKey={() => {}} pending />)
 
     for (const { name } of keys) {
       const button = screen.getByRole('button', { name })
       if (name === 'clear') {
-        expect(button).toBeEnabled()
+        expect(button).not.toHaveAttribute('aria-disabled')
       } else {
-        expect(button).toBeDisabled()
+        expect(button).toHaveAttribute('aria-disabled', 'true')
       }
     }
+  })
+
+  it('does not call onKey for keys other than clear while pending', async () => {
+    const onKey = vi.fn()
+    render(<Keypad onKey={onKey} pending />)
+
+    for (const { name } of keys.filter((k) => k.name !== 'clear')) {
+      await userEvent.click(screen.getByRole('button', { name }))
+    }
+
+    expect(onKey).not.toHaveBeenCalled()
   })
 
   it('still calls onKey with clear while pending', async () => {

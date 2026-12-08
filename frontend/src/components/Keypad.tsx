@@ -38,19 +38,24 @@ export function Keypad(props: { onKey: (key: Key) => void; pending: boolean }) {
   const { onKey, pending } = props
 
   return (
-    <div className="keypad">
-      {rows.flat().map(({ label, name, key }) => (
-        <button
-          key={name}
-          type="button"
-          aria-label={name}
-          disabled={name !== 'clear' && pending}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onKey(key)}
-        >
-          {label}
-        </button>
-      ))}
+    <div className="keypad" role="group" aria-label="keypad">
+      {rows.flat().map(({ label, name, key }) => {
+        const blocked = pending && name !== 'clear'
+        return (
+          <button
+            key={name}
+            type="button"
+            aria-label={name}
+            aria-disabled={blocked ? 'true' : undefined}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              if (!blocked) onKey(key)
+            }}
+          >
+            {label}
+          </button>
+        )
+      })}
     </div>
   )
 }
