@@ -210,7 +210,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track api-calculate (PR 10, wave 2)
 
-- [ ] T015 [US1] **api-calculate** · Serve `POST /api/v1/calculate` in `backend/internal/httpapi/handler.go`
+- [X] T015 [US1] **api-calculate** · Serve `POST /api/v1/calculate` in `backend/internal/httpapi/handler.go`
   - Add `/api/v1/calculate` as one more `case` in the path switch of `NewHandler` (other methods →
     `405` with `Allow: POST`): `readBody` → `decodeExpression` → `calc.Eval` → `calc.Format` →
     `200 {"result": "…"}`; `calc.Error` kinds `DivisionByZero` and `ResultOutOfRange` → 422 codes via
@@ -294,7 +294,7 @@ success examples in `contracts/http-api.md`.
 
 ### Track ui-calculator (PR 11, wave 2)
 
-- [ ] T023 [US1] **ui-calculator** · Compose the calculator in `frontend/src/components/Calculator.tsx`
+- [X] T023 [US1] **ui-calculator** · Compose the calculator in `frontend/src/components/Calculator.tsx`
   - `useReducer(reduce, initialState)`; when a send starts, call
     `calculate(toExpression(tokens), signal)` with a fresh `AbortController` and dispatch the
     outcome with its `requestId`; `C` aborts the controller; styles in
@@ -302,24 +302,24 @@ success examples in `contracts/http-api.md`.
     renders `<Calculator />`.
   - Done when: the app works against the running Go server for the quickstart P1 rows.
   - Size: M. Depends on T017, T019, T020, T021, T022.
-- [ ] T024 [US1] **ui-calculator** · Test the calculator from the user's side in `frontend/src/components/Calculator.test.tsx`
+- [X] T024 [US1] **ui-calculator** · Test the calculator from the user's side in `frontend/src/components/Calculator.test.tsx`
   - With `fetch` mocked: `1 + 2 × 5 =` shows `11`; "Calculating…" and disabled keys while pending;
     `1 + 2 =` then `× 5 =` sends a tree whose left operand is the frozen `3`; `0.1 + 0.2 =` shows
     `0.3`.
   - Done when: tests pass.
   - Size: M. Depends on T023.
-- [ ] T025 [US1] **ui-calculator** · Map the physical keyboard in `frontend/src/components/Calculator.tsx`
+- [X] T025 [US1] **ui-calculator** · Map the physical keyboard in `frontend/src/components/Calculator.tsx`
   - A `keydown` listener for the keys in `contracts/keypad.md` "Keys"; Enter and Space are ignored
     when the event target is a button (the browser activates it); `/` calls `preventDefault`.
   - Tests in `Calculator.test.tsx`: `2+3` Enter shows `5`; `-5*2` Enter sends `multiply(-5, 2)`;
     Escape clears; Backspace deletes; Tab to `7` and Enter types `7` without sending.
   - Done when: tests pass.
   - Size: M. Depends on T023.
-- [ ] T026 [US1] **ui-calculator** · Update the smoke test in `frontend/src/test/smoke.test.tsx`
+- [X] T026 [US1] **ui-calculator** · Update the smoke test in `frontend/src/test/smoke.test.tsx`
   - Assert the calculator renders (a button named "equals") instead of the old `h1` check.
   - Done when: `npm test` passes.
   - Size: S. Depends on T023.
-- [ ] T027 [US1] **docs** · Verify P1 end to end in the browser
+- [X] T027 [US1] **docs** · Verify P1 end to end in the browser
   - Start both previews (`.claude/launch.json`), run the quickstart P1 rows, check 375 px.
   - Done when: every P1 row shows the expected value; a screenshot goes in PR 12.
   - Size: S. Depends on T015, T026.
@@ -349,13 +349,13 @@ and the UI survives an unavailable service.
 
 ### Track api-calculate (PR 10)
 
-- [ ] T029 [US2] **api-calculate** · Test the error catalog over HTTP in `backend/internal/httpapi/catalog_test.go`
+- [X] T029 [US2] **api-calculate** · Test the error catalog over HTTP in `backend/internal/httpapi/catalog_test.go`
   - One `httptest` row per P1–P2 code in `contracts/http-api.md` (status, code, JSON body,
     `Content-Type`); a tree with a division by zero on the left and an unknown op on the right gives
     400 (validate before evaluate); a 17 KB body gives 413.
   - Done when: tests pass and the error `curl` examples in the contract return what they show.
   - Size: M. Depends on T015, T028.
-- [ ] T030 [US2] **api-calculate** · Check backend coverage
+- [X] T030 [US2] **api-calculate** · Check backend coverage
   - `go test -coverprofile=coverage.out ./... && go tool cover -func=coverage.out` from `backend/`;
     add rows where `internal/calc` is below 95 % or `internal/httpapi` below 90 %.
   - Done when: both targets are met.
@@ -372,25 +372,25 @@ and the UI survives an unavailable service.
 
 ### Track ui-calculator (PR 11)
 
-- [ ] T032 [US2] **ui-calculator** · Show errors and local validation in `frontend/src/components/Calculator.tsx`
+- [X] T032 [US2] **ui-calculator** · Show errors and local validation in `frontend/src/components/Calculator.tsx`
   - Error outcomes show `messageFor`; the tokens stay and the next key edits them.
   - Tests in `Calculator.test.tsx`: `5 ÷ 0 =` shows "Cannot divide by zero" and keeps `5 ÷ 0`, then
     `⌫ 2 =` shows `2.5`; `2 + =` shows "Complete the expression" with no `fetch`; the 11th digit is
     ignored; the 33rd operator shows "Expression too long".
   - Done when: tests pass.
   - Size: M. Depends on T024, T031.
-- [ ] T033 [US2] **ui-calculator** · Cover unavailable, timeout and cancel in `Calculator.test.tsx`
+- [X] T033 [US2] **ui-calculator** · Cover unavailable, timeout and cancel in `Calculator.test.tsx`
   - Network error and an empty 500 show "Service unavailable. Try again."; a JSON 500 shows "Server
     error. Try again."; a request that never answers shows unavailable after 5 s (fake timers); `C`
     while pending clears, and a late response after a new `=` is ignored.
   - Done when: tests pass.
   - Size: M. Depends on T032.
-- [ ] T034 [US2] **ui-calculator** · Check frontend coverage
+- [X] T034 [US2] **ui-calculator** · Check frontend coverage
   - `npm run coverage`: ≥ 90 % lines for `src/calculator` and `src/api`, ≥ 85 % overall; add rows
     where short.
   - Done when: targets are met.
   - Size: S. Depends on T033.
-- [ ] T035 [US2] **docs** · Verify P2 end to end in the browser
+- [X] T035 [US2] **docs** · Verify P2 end to end in the browser
   - The quickstart P2 rows, including stopping the Go server.
   - Done when: every row behaves as listed; screenshot in PR 12.
   - Size: S. Depends on T030, T034.
@@ -401,11 +401,11 @@ and the UI survives an unavailable service.
 
 ## Phase 5: Polish and delivery
 
-- [ ] T036 [P] **docs** · Enforce frontend coverage thresholds in `frontend/vite.config.ts`
+- [X] T036 [P] **docs** · Enforce frontend coverage thresholds in `frontend/vite.config.ts`
   - `coverage.thresholds`: 90 % lines for `src/calculator/**` and `src/api/**`, 85 % global.
   - Done when: `npm run coverage` passes locally and in CI.
   - Size: S.
-- [ ] T037 **docs** · Write the README in `README.md`
+- [X] T037 **docs** · Write the README in `README.md`
   - Setup, how to run each part, the `curl` examples from `contracts/http-api.md`, the mapping from
     the assignment's operations to keys (optional ones listed under "Next steps"), design decisions
     (links to `docs/DECISIONS.md` and the ADR), assumptions, known limitations (results reused at 10
@@ -414,12 +414,12 @@ and the UI survives an unavailable service.
     linking `PROMPTS.md`, `docs/AGENT_BRIEFS.md` and `docs/AI_USAGE.md`; no work-in-progress banner.
   - Done when: every command in it runs as written (SC-006, SC-008).
   - Size: M.
-- [ ] T038 **docs** · Commit the coverage report in `docs/COVERAGE.md`
+- [X] T038 **docs** · Commit the coverage report in `docs/COVERAGE.md`
   - The `go tool cover -func` output, Vitest's text table and the commit hash they came from; the
     README links it and quotes the totals.
   - Done when: the numbers match a fresh run.
   - Size: S. Depends on T036.
-- [ ] T039 **docs** · Run the full quickstart validation
+- [X] T039 **docs** · Run the full quickstart validation
   - Every row of `quickstart.md`, UI and `curl`, at 375 px and desktop.
   - Done when: all rows pass; differences are fixed or listed as known limitations.
   - Size: S.
@@ -428,7 +428,7 @@ and the UI survives an unavailable service.
     scope").
   - Done when: lint, vet and tests pass and no unused export remains.
   - Size: S.
-- [ ] T041 **docs** · Complete `docs/AI_USAGE.md` and `PROMPTS.md`
+- [X] T041 **docs** · Complete `docs/AI_USAGE.md` and `PROMPTS.md`
   - Timeline end times, who reviewed each PR, what was verified by hand, agent mistakes caught.
   - Done when: they agree with the PRs and the README.
   - Size: S.

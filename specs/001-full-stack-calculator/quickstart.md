@@ -1,6 +1,6 @@
 # Quickstart: validate the calculator end to end
 
-Prerequisites: Go 1.22+ and Node 22+.
+Prerequisites: Go 1.22+ and Node 22+ (or only Docker: `docker compose up --build`, then http://localhost:8080).
 
 ## Run
 
@@ -30,6 +30,7 @@ cd frontend && npm install && npm run dev
 | P2 incomplete | Press `2 + =` | "Complete the expression"; no request |
 | P2 unavailable | Stop the Go server, press `2 + 3 =` | "Service unavailable. Try again." |
 | P2 mobile | Narrow the window to 375 px | No horizontal page scroll |
+| P4 operations | `2 ^ 10 =`, `√ 16 =`, `3 ˣ√ 8 =`, `15 % of 200 =`, `√ − 4 =` | `1024`, `4`, `2`, `30`, "No real result" |
 
 API checks: run the `curl` examples in [contracts/http-api.md](contracts/http-api.md) and compare
 with the expected-output table there.
