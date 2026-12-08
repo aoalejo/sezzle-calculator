@@ -107,7 +107,7 @@ produces its specific message or error code, and a corrected expression then pro
 
 ### User Story 3 - Run everything with one command (Priority: P3)
 
-**Status**: Next steps (author's decision Q47); not built in this delivery.
+**Status**: Built after the required scope, on the author's decision once P1 and P2 were merged.
 
 A reviewer starts the frontend and the backend together with one documented command and uses the
 calculator in the browser, without installing Go or Node.
@@ -128,8 +128,8 @@ documented address and press `2 + 3 =`.
 
 ### User Story 4 - Optional operations (Priority: P4)
 
-**Status**: Next steps (author's decision Q47); not built in this delivery. The plan review's
-findings for it are in research R3.
+**Status**: Built after the required scope, on the author's decision once P1 and P2 were merged,
+with the plan review's findings from research R3.
 
 The user can also raise a number to a power, take a square root or any whole-degree root, and
 compute a percentage, using the `^`, `√`, `ˣ√` and `% of` keys.

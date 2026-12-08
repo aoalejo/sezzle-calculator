@@ -57,3 +57,9 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 
 - **Decision:** `−` with no number open starts a negative number, on screen and on the physical keyboard, so `3 × − 2 = -6` and `-5*2` gives `-10`; any other operator after an operator still replaces it.
 - **Rejected:** `±` only (the physical keyboard has no `±`, so typed negatives gave wrong results).
+
+## Building P3 and P4 after the required scope
+
+- **Context:** P3 (Docker) and P4 (optional operations) had been cut to "Next steps" (Q47) because the 4-hour budget was spent. With P1 and P2 merged and time left before the deadline, the author asked to build them, in that order, followed by the review nits.
+- **Decision:** P3 serves the built frontend from the Go server when `STATIC_DIR` is set (one image, `docker compose up --build`). P4 adds `power`, `root` and `percentage` with every finding of the plan review: work bounded before computing (magnitude estimate from the exact `a − 1`, exact powers only under a size budget), results that went through `float64` always rounded to 10 digits, and the exponent's parity taken from the exact integer. The timeline in `docs/AI_USAGE.md` shows the time this took beyond the 4-hour budget.
+- **Rejected:** leaving both in "Next steps" (the author preferred to deliver them while time remained).
