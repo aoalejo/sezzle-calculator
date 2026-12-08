@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Op } from '../api/types'
+import type { CalcOutcome, Op } from '../api/types'
 import { HINT_INCOMPLETE, HINT_TOO_LONG, MAX_OPERATORS, reduce } from './keypad'
 import { initialState, type Action, type Digit, type Key, type KeypadState, type Token } from './tokens'
 
@@ -8,6 +8,7 @@ const digit = (value: Digit): Key => ({ type: 'digit', digit: value })
 const operator = (op: Op): Key => ({ type: 'operator', op })
 const point: Key = { type: 'point' }
 const sign: Key = { type: 'sign' }
+const equals: Key = { type: 'equals' }
 const clear: Key = { type: 'clear' }
 const backspace: Key = { type: 'backspace' }
 
@@ -25,6 +26,11 @@ const withOperators = (count: number): Token[] => {
   return tokens
 }
 
+const answer = (requestId: number, outcome: CalcOutcome): Action => ({ type: 'response', requestId, outcome })
+const ok = (result: string): CalcOutcome => ({ kind: 'ok', result })
+const divisionByZero: CalcOutcome = { kind: 'error', code: 'DIVISION_BY_ZERO', message: 'Cannot divide by zero' }
+const unavailable: CalcOutcome = { kind: 'unavailable' }
+
 const typeKeys = (keys: Key[]): KeypadState =>
   keys.reduce((state, key) => reduce(state, press(key)), initialState)
 
@@ -34,6 +40,63 @@ type Row = {
   action: Action
   expected: Partial<KeypadState>
 }
+
+/** Runs one row: the result must equal the expected fields over the start, and the input must not change. */
+function checkRow({ start, action, expected }: Row): void {
+  const input = stateOf(start)
+  const before = structuredClone(input)
+
+  expect(reduce(input, action)).toEqual(stateOf({ ...start, ...expected }))
+  expect(input).toEqual(before)
+}
+
+const expressionTokens: Token[] = [num('1'), oper('add'), num('2')]
+
+const equalsRows: Row[] = [
+  { name: 'equals on an empty expression is ignored', start: {}, action: press(equals), expected: {} },
+  { name: 'equals after an operator asks for the rest', start: { tokens: [num('1'), oper('add')] }, action: press(equals), expected: { hint: HINT_INCOMPLETE } },
+  { name: 'equals on a lone minus asks for the rest', start: { tokens: [num('-')] }, action: press(equals), expected: { hint: HINT_INCOMPLETE } },
+  { name: 'equals on a complete expression sends it', start: { tokens: expressionTokens }, action: press(equals), expected: { phase: 'pending', requestId: 1 } },
+  { name: 'equals clears an earlier hint when it sends', start: { tokens: [num('1')], hint: HINT_TOO_LONG, requestId: 2 }, action: press(equals), expected: { phase: 'pending', hint: null, requestId: 3 } },
+  { name: 'equals sends a frozen result alone', start: { tokens: [num('3', true)] }, action: press(equals), expected: { phase: 'pending', requestId: 1 } },
+]
+
+const pendingRows: Row[] = [
+  { name: 'pending ignores digits', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(digit('4')), expected: {} },
+  { name: 'pending ignores equals', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(equals), expected: {} },
+  { name: 'pending ignores backspace', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(backspace), expected: {} },
+  { name: 'pending clears on clear and bumps requestId', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: press(clear), expected: { phase: 'editing', tokens: [], requestId: 2 } },
+  { name: 'matching ok response shows the result', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: answer(1, ok('3')), expected: { phase: 'result', result: '3', failure: null } },
+  { name: 'matching error response keeps the tokens', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: answer(1, divisionByZero), expected: { phase: 'error', failure: divisionByZero } },
+  { name: 'matching unavailable response shows the failure', start: { phase: 'pending', tokens: expressionTokens, requestId: 1 }, action: answer(1, unavailable), expected: { phase: 'error', failure: unavailable } },
+  { name: 'response with another requestId is ignored', start: { phase: 'pending', tokens: expressionTokens, requestId: 3 }, action: answer(1, ok('3')), expected: {} },
+  { name: 'error response with another requestId is ignored', start: { phase: 'pending', tokens: expressionTokens, requestId: 3 }, action: answer(2, divisionByZero), expected: {} },
+  { name: 'response while editing is ignored', start: { tokens: expressionTokens, requestId: 1 }, action: answer(1, ok('3')), expected: {} },
+]
+
+const resultStart: Partial<KeypadState> = { phase: 'result', tokens: expressionTokens, result: '3', requestId: 1 }
+
+const resultRows: Row[] = [
+  { name: 'result: a digit starts a new expression', start: resultStart, action: press(digit('4')), expected: { phase: 'editing', tokens: [num('4')], result: null } },
+  { name: 'result: point starts a new expression', start: resultStart, action: press(point), expected: { phase: 'editing', tokens: [num('0.')], result: null } },
+  { name: 'result: an operator continues from the frozen result', start: resultStart, action: press(operator('add')), expected: { phase: 'editing', tokens: [num('3', true), oper('add')], result: null } },
+  { name: 'result: subtract is an operator, not a sign', start: resultStart, action: press(operator('subtract')), expected: { phase: 'editing', tokens: [num('3', true), oper('subtract')], result: null } },
+  { name: 'result: sign negates the frozen result', start: resultStart, action: press(sign), expected: { phase: 'editing', tokens: [num('-3', true)], result: null } },
+  { name: 'result: backspace is ignored', start: resultStart, action: press(backspace), expected: {} },
+  { name: 'result: equals is ignored', start: resultStart, action: press(equals), expected: {} },
+  { name: 'result: clear starts over', start: resultStart, action: press(clear), expected: { phase: 'editing', tokens: [], result: null, requestId: 2 } },
+]
+
+const errorStart: Partial<KeypadState> = { phase: 'error', tokens: expressionTokens, failure: divisionByZero, requestId: 1 }
+
+const errorRows: Row[] = [
+  { name: 'error: a digit clears the message and types on the kept tokens', start: errorStart, action: press(digit('4')), expected: { phase: 'editing', tokens: [num('1'), oper('add'), num('24')], failure: null } },
+  { name: 'error: equals sends the kept tokens again', start: errorStart, action: press(equals), expected: { phase: 'pending', failure: null, requestId: 2 } },
+  { name: 'error: backspace edits the kept tokens', start: errorStart, action: press(backspace), expected: { phase: 'editing', tokens: [num('1'), oper('add')], failure: null } },
+  { name: 'error: an ignored key still clears the message', start: { phase: 'error', tokens: [num('3', true)], failure: divisionByZero, requestId: 1 }, action: press(digit('4')), expected: { phase: 'editing', failure: null } },
+  { name: 'error: clear starts over', start: errorStart, action: press(clear), expected: { phase: 'editing', tokens: [], failure: null, requestId: 2 } },
+  { name: 'error: a response is ignored', start: errorStart, action: answer(1, ok('3')), expected: {} },
+]
 
 const editingRows: Row[] = [
   // digits
@@ -101,12 +164,55 @@ const editingRows: Row[] = [
 ]
 
 describe('reduce: editing keys', () => {
-  it.each(editingRows)('$name', ({ start, action, expected }) => {
-    const input = stateOf(start)
-    const before = structuredClone(input)
+  it.each(editingRows)('$name', checkRow)
+})
 
-    expect(reduce(input, action)).toEqual(stateOf({ ...start, ...expected }))
-    expect(input).toEqual(before)
+describe('reduce: equals, pending, response', () => {
+  it.each(equalsRows)('$name', checkRow)
+  it.each(pendingRows)('$name', checkRow)
+})
+
+describe('reduce: result and error phases', () => {
+  it.each(resultRows)('$name', checkRow)
+  it.each(errorRows)('$name', checkRow)
+})
+
+describe('reduce: request sequences', () => {
+  it('sends 1 + 2 × 5 = as one expression', () => {
+    const state = typeKeys([digit('1'), operator('add'), digit('2'), operator('multiply'), digit('5'), equals])
+
+    expect(state.phase).toBe('pending')
+    expect(state.requestId).toBe(1)
+    expect(state.tokens).toEqual([num('1'), oper('add'), num('2'), oper('multiply'), num('5')])
+  })
+
+  it('ignores a response for the first request after a clear and a new =', () => {
+    const afterFirst = typeKeys([digit('1'), equals, clear, digit('2'), equals])
+    const afterStale = reduce(afterFirst, answer(1, ok('1')))
+    const afterCurrent = reduce(afterStale, answer(afterFirst.requestId, ok('2')))
+
+    expect(afterFirst.requestId).toBe(3)
+    expect(afterStale).toEqual(afterFirst)
+    expect(afterCurrent.phase).toBe('result')
+    expect(afterCurrent.result).toBe('2')
+  })
+
+  it('continues from a result with × 5', () => {
+    const pending = typeKeys([digit('1'), operator('add'), digit('2'), equals])
+    const shown = reduce(pending, answer(pending.requestId, ok('3')))
+    const state = [operator('multiply'), digit('5')].reduce((s, key) => reduce(s, press(key)), shown)
+
+    expect(state.phase).toBe('editing')
+    expect(state.tokens).toEqual([num('3', true), oper('multiply'), num('5')])
+  })
+
+  it('negates a result with ±', () => {
+    const pending = typeKeys([digit('1'), operator('add'), digit('2'), equals])
+    const shown = reduce(pending, answer(pending.requestId, ok('3')))
+    const state = reduce(shown, press(sign))
+
+    expect(state.phase).toBe('editing')
+    expect(state.tokens).toEqual([num('-3', true)])
   })
 })
 

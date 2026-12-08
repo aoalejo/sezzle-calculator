@@ -1,4 +1,4 @@
-import type { Op } from '../api/types'
+import type { CalcOutcome, Op } from '../api/types'
 import {
   initialState,
   type Action,
@@ -16,8 +16,54 @@ export const HINT_TOO_LONG = 'Expression too long'
 
 /** Applies one input to the calculator and returns the next state. The input is never changed. */
 export function reduce(state: KeypadState, action: Action): KeypadState {
-  if (action.type === 'response') return state
-  return pressEditing(state, action.key)
+  if (action.type === 'response') return respond(state, action.requestId, action.outcome)
+  switch (state.phase) {
+    case 'editing':
+      return pressEditing(state, action.key)
+    case 'pending':
+      return action.key.type === 'clear' ? clear(state) : state
+    case 'result':
+      return pressResult(state, action.key)
+    case 'error':
+      return pressEditing({ ...state, phase: 'editing', failure: null }, action.key)
+  }
+}
+
+function respond(state: KeypadState, requestId: number, outcome: CalcOutcome): KeypadState {
+  if (state.phase !== 'pending' || requestId !== state.requestId) return state
+  if (outcome.kind === 'ok') return { ...state, phase: 'result', result: outcome.result, failure: null }
+  return { ...state, phase: 'error', failure: outcome }
+}
+
+function pressResult(state: KeypadState, key: Key): KeypadState {
+  const { result } = state
+  if (result === null) return state
+  switch (key.type) {
+    case 'digit':
+    case 'point':
+      return pressEditing({ ...state, phase: 'editing', tokens: [], result: null, failure: null }, key)
+    case 'operator':
+      return continueWith(state, [numberToken(result, true), { kind: 'operator', op: key.op }])
+    case 'sign':
+      return continueWith(state, [numberToken(toggleLeadingMinus(result), true)])
+    case 'clear':
+      return clear(state)
+    case 'backspace':
+    case 'equals':
+      return state
+  }
+}
+
+/** Leaves the result phase with the given tokens, so the next key edits them. */
+function continueWith(state: KeypadState, tokens: Token[]): KeypadState {
+  return { ...state, phase: 'editing', tokens, result: null, failure: null, hint: null }
+}
+
+function pressEquals(state: KeypadState): KeypadState {
+  const last = lastToken(state.tokens)
+  if (!last) return state
+  if (last.kind === 'operator' || isLoneMinus(last)) return withHint(state, HINT_INCOMPLETE)
+  return { ...state, phase: 'pending', result: null, failure: null, hint: null, requestId: state.requestId + 1 }
 }
 
 function pressEditing(state: KeypadState, key: Key): KeypadState {
@@ -31,7 +77,7 @@ function pressEditing(state: KeypadState, key: Key): KeypadState {
     case 'operator':
       return pressOperator(state, key.op)
     case 'equals':
-      return state
+      return pressEquals(state)
     case 'backspace':
       return pressBackspace(state)
     case 'clear':
