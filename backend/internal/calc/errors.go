@@ -11,6 +11,8 @@ const (
 	NumberOutOfRange
 	DivisionByZero
 	ResultOutOfRange
+	NoRealResult
+	InvalidRootDegree
 )
 
 // String returns the kind's name, for test and log output.
@@ -24,6 +26,10 @@ func (k Kind) String() string {
 		return "DivisionByZero"
 	case ResultOutOfRange:
 		return "ResultOutOfRange"
+	case NoRealResult:
+		return "NoRealResult"
+	case InvalidRootDegree:
+		return "InvalidRootDegree"
 	}
 	return "Kind(" + strconv.Itoa(int(k)) + ")"
 }

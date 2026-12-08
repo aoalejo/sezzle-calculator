@@ -180,7 +180,7 @@ func (w walker) opName() (calc.Op, *apiError) {
 	}
 	op, ok := calc.ParseOp(name)
 	if !ok {
-		return "", newError(CodeUnknownOperation, fmt.Sprintf("unknown operation %q; use add, subtract, multiply or divide", name))
+		return "", newError(CodeUnknownOperation, fmt.Sprintf("unknown operation %q; use add, subtract, multiply, divide, power, root or percentage", name))
 	}
 	return op, nil
 }
