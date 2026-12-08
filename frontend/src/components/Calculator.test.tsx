@@ -24,8 +24,11 @@ async function press(user: ReturnType<typeof userEvent.setup>, ...names: string[
   }
 }
 
+// The status text without the decorative braille spinner frames (U+2800–U+28FF).
+const statusText = () => (screen.getByRole('status').textContent ?? '').replace(/[\u2800-\u28ff]/g, '')
+
 async function expectStatus(text: string) {
-  await waitFor(() => expect(screen.getByRole('status').textContent).toBe(text))
+  await waitFor(() => expect(statusText()).toBe(text))
 }
 
 beforeEach(() => {

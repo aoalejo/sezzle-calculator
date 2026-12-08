@@ -41,6 +41,7 @@ describe('Display', () => {
     render(<Display tokens={[num('1')]} result="11" message={null} pending />)
 
     expect(screen.getByRole('status')).toHaveTextContent('Calculating…')
+    expect(screen.getByRole('status').querySelector('[aria-hidden="true"]')).not.toBeNull()
     expect(screen.queryByText('11')).not.toBeInTheDocument()
   })
 
