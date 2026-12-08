@@ -6,7 +6,8 @@ How AI was used to build this project. Every prompt is logged verbatim in [`PROM
 
 - **Claude Code** as the main assistant, driving GitHub Spec Kit (spec → plan → tasks → implement).
 - **Grill sessions** (`/grill-with-docs`) before closing the spec and the plan: the agent proposes, I decide.
-- **Haiku** agents implement well-defined tasks; a **Sonnet** agent reviews each PR; I review every PR that touches the API contract, error handling or number validation.
+- **Haiku** agents implement well-defined tasks (waves 0–2, P3, most review fixes); **Sonnet** agents implement the two P4 tracks (bounded powers and approximate results were too subtle for a junior brief) and review every PR; I review every PR that touches the API contract, error handling or number validation.
+- **Parallel tracks:** each agent works in its own git worktree on its own branch; the main session integrates, runs the checks, opens the PR and starts the review.
 - **Guardrails:** repo hooks block edits to secrets and to the original assignment, block force-push, `--no-verify` and `reset --hard`; gitleaks runs on every commit; formatting, `go vet`, type checking and lint run automatically.
 
 ## Timeline
@@ -22,8 +23,10 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | Plan | 2026-12-08 03:53 | 2026-12-08 04:04 | `/speckit-plan`: plan, research, data model, HTTP and keypad contracts, quickstart; two grill rounds (Q38–Q46) |
 | Tasks and plan review | 2026-12-08 04:05 | 2026-12-08 04:27 | `/speckit-tasks` plus two adversarial plan reviews in parallel; one grill round (Q47–Q50) cut P3 and P4; tasks rewritten as 41 tasks in 12 PRs over parallel backend and frontend tracks |
 | Analyze | 2026-12-08 04:28 | 2026-12-08 04:31 | `/speckit-analyze`: no critical issues; four findings fixed (a US2 scenario and an edge case contradicting Q49, an underspecified 501 stub, a drifted Result definition) |
-| Implementation | 2026-12-08 04:35 | | Wave 0 (foundation): 2 Haiku agents in parallel, merged 04:43. Wave 1 started 04:45: 7 Haiku agents in parallel, one per track; 7 Sonnet reviews and 5 Haiku fix agents in parallel; PRs #3–#9 merged 04:59–05:02. Wave 2 started 05:04: 2 Haiku agents in parallel |
-| Docs and submission | | | |
+| Implementation, P1 and P2 | 2026-12-08 04:35 | 2026-12-08 05:16 | Wave 0 (foundation): 2 Haiku agents, merged 04:43. Wave 1 from 04:45: 7 Haiku agents in parallel, one per track, then 7 Sonnet reviews and 5 Haiku fix agents in parallel; PRs #3–#9 merged 04:59–05:02. Wave 2 from 05:04: 2 Haiku agents; the integrated app was running in the browser at 05:08; PRs #10–#11 merged 05:10–05:16 |
+| Author testing and UI polish | 2026-12-08 05:17 | 2026-12-08 05:34 | The author tested the app and asked for `0` on the result line until `=` and a braille spinner while calculating (PR #12) |
+| P3 and P4 | 2026-12-08 05:20 | 2026-12-08 05:40 | Built on the author's decision after the required scope: 1 Haiku agent (P3) and 2 Sonnet agents (P4 backend, P4 frontend) in parallel, then 3 Sonnet reviews; PRs #13–#15 |
+| Docs and submission | 2026-12-08 05:20 | | README, contract and decision updates, coverage thresholds and report, this file |
 
 ## Who reviewed each PR
 
@@ -38,8 +41,19 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | [#7](https://github.com/aoalejo/sezzle-calculator/pull/7) | ui-client: serializer and API client | Sonnet (approve with nits; fixes by a Haiku agent) and Alejo (merged 05:00) |
 | [#8](https://github.com/aoalejo/sezzle-calculator/pull/8) | ui-expression: tree builder and messages | Sonnet (raised a trailing-point concern already handled by the serializer; documented) and Alejo (merged 04:59) |
 | [#9](https://github.com/aoalejo/sezzle-calculator/pull/9) | ui-keypad: keypad reducer | Sonnet (approve with nits; a contract deviation on `±` fixed by a Haiku agent) and Alejo (merged 04:59) |
+| [#10](https://github.com/aoalejo/sezzle-calculator/pull/10) | api-calculate: the endpoint and the error catalog over HTTP | Sonnet (approve with nits; `Allow` check added) and Alejo (merged 05:10) |
+| [#11](https://github.com/aoalejo/sezzle-calculator/pull/11) | ui-calculator: composition, keyboard, styles | Sonnet (approve with nits; long lines scrolled to the end, keyboard hardened) and Alejo (merged 05:16) |
+| [#12](https://github.com/aoalejo/sezzle-calculator/pull/12) | Display: `0` until `=`, reserved heights, braille spinner (author's requests) | Sonnet (approve with nits; test added) and Alejo (merged 05:34) |
+| [#13](https://github.com/aoalejo/sezzle-calculator/pull/13) | P3: static files from Go, Dockerfile, compose | Sonnet (approve with nits; JSON 405 on static paths added) and Alejo (merged 05:34) |
+| [#14](https://github.com/aoalejo/sezzle-calculator/pull/14) | P4 frontend: keys, prefix `√`, grouping | Sonnet (approve with nits; conflict with #12 resolved, expression helper extracted) and Alejo |
+| [#15](https://github.com/aoalejo/sezzle-calculator/pull/15) | P4 backend: power, root, percentage with bounded work | Sonnet (approve with nits; long perfect squares made exact) and Alejo (merged 05:35) |
 
 ## What I verified by hand
+
+- I answered every grill question (Q1–Q50) and reviewed and merged every PR; I reviewed #1, #2, #4–#6, #10 and #15 for contract, errors and numbers.
+- I tested the integrated app in the browser and asked for three changes, all made: `0` on the result line until `=`, no jump when the result line empties, and a retro braille spinner while calculating.
+- The main session ran every quickstart row against the real Go server in the browser (P1, P2 and P4, keyboard and on-screen keys, 375 px) and every `curl` example in the README.
+- Not verified: building and running the Docker image (the Docker daemon was not running on this machine); `docker compose config` passes.
 
 ## Agent mistakes caught
 
@@ -49,6 +63,11 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | ADR 0001 claimed the 10^100 bound stops a power or a chain of multiplications from exhausting the server; `0.5 ^ 2000000000` is tiny, passes the bound, and builds a coefficient of about 1.4 billion digits | Both adversarial review agents | Range checked at every step, a power's work estimated before computing, and the claim removed from ADR 0001 |
 | FR-006 required every error to be JSON, but Go's `ServeMux` answers 404 and 405 in plain text | Both review agents; confirmed with a scratch program on Go 1.27.4 | Plan handles 404, 405, 413 and panics explicitly |
 | The main session pushed the review-fix branches with `git push origin fix-$pair:feat/$pair` in zsh, where `$pair:f…` was read as a modifier; the pushes failed and the loop then deleted the local branches | The push output ("src refspec fix-at/… does not match") | Pushed the five commits by hash with braced variables; nothing was lost (the commits were still in the object store) |
+| The api-skeleton track used `http.ServeMux`, which answers `//api/health` and `/api/../x` with an HTML 307 redirect, breaking the JSON-only contract; its own tests passed | Sonnet review of PR #5 | The router switches on the exact path |
+| The ui-keypad track let `±` turn `0.` into `-0.`, contradicting the contract's digit rule, and pinned it with a test | Sonnet review of PR #9 | Gated on the digit count; test flipped |
+| The ui-calculator track left long expressions scrolled to their start, so the digit just typed was out of view | Sonnet review of PR #11 | The display scrolls each line to its end |
+| The P3 track served `POST /` and `DELETE /index.html` from the file server with 200 | Sonnet review of PR #13 | Other methods on static paths get a JSON 405 |
+| The P4 backend track printed `√(1234567890123456789²)` as an approximate `1234567890000000000`, because perfect roots were only detected within 15 digits | Sonnet review of PR #15 | Square roots of perfect squares found with `big.Int.Sqrt` |
 | `docs/AI_USAGE.md` described the starting point as "tooling only", but the template also had an assignment-specific `CLAUDE.md` and a constitution draft | Adversarial assignment review agent | Wording corrected |
 | Research R3 claimed "no request can make the server do unbounded work"; exact powers of 99-digit bases took over 25 s inside a 1.4 KB body | Adversarial staff-engineer plan review (measured) | P4 moved to Next steps; the finding is recorded in research R3 for when it is built |
 | The planned streaming decoder made the error depend on token order (a 20 KB body could get 400 instead of 413) | Adversarial staff-engineer plan review (measured) | Read with a limit, then `json.Valid`, then the walk (research R1) |
