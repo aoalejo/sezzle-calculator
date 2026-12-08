@@ -1,0 +1,8 @@
+# Prompts used
+
+The assignment asks to share the prompts used. This file logs, in order, every prompt given to the AI coding assistant (Claude Code) while building this project, verbatim, with a one-line note on what came out of it and how it was checked. Prompts #1–2 were written in Spanish and are logged verbatim; from #3 on, prompts are written in English.
+
+| # | Stage | Prompt (verbatim) | Outcome and verification |
+|---|---|---|---|
+| 1 | spec (constitution) | Empecemos a trabajar en este proyecto. primero, revisa el repo y hazme las preguntas que creas pertinentes usando /grill-with-docs para que terminemos los pasos iniciales y la constitucion o inicio del proyecto. como regla, tenemos que poner todos los textos para que apunten a que se empezo ahora mismo el proyecto | Repo reviewed (no commits or remote yet; Go 1.27.4 and Node 22 toolchain present); grill round 1 asked on start date, timebox, constitution scope, governance, remote repo, first commit and prompt-log language; no decisions recorded yet. Verified with `go test`, `go vet`, `npm test` and `npm run lint` (all clean). |
+| 2 | spec (constitution) | 1. si<br>2. a las 13<br>3. b<br>4. ok<br>5. a<br>6. b<br>7. c<br>8. | Grill round 1 answers applied: constitution ratified today as v1.0.0 (principle-level API contract, timebox hard stop, new principle VIII "Human-owned decisions", `/grill-with-docs` replaces `/speckit-clarify`); CLAUDE.md deadline set to today 13:00 UTC−3; starting point and setup row added to `docs/AI_USAGE.md`; two initial commits; public GitHub repo created and `main` pushed; grill round 2 asked on PR granularity. Verified with `go test`, `go vet`, `npm test`, `npm run lint`, `git log` and `gh repo view`. |
