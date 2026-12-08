@@ -27,6 +27,7 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 ## Roots and powers
 
 - **Decision:** `root` takes two operands, `ᵃ√b`, the `a`-th root of `b`, with a whole degree of 2 or more; odd roots of negatives are real (`³√-8 = -2`). A `√` key builds a root of degree 2, so the assignment's "Square Root" is one key away. `power` is exact for whole exponents, approximate otherwise (positive base only), `0 ^ 0 = 1`, and its work is bounded before computing.
+- **Known limitation:** roots and non-integer powers go through `float64`, so a later cancellation can show noise (`√2 × √2 − 2` → `0.0000000000000002734323463`). Documented in the README; snapping to zero goes to "Next steps".
 - **Rejected:** square root only (the only one-operand operation); any real degree (contradictory rules for negative radicands, and no exact result anyway); `0 ^ 0` as an error (most calculators and Go's `math.Pow` give 1).
 
 ## Interface: calculator keypad

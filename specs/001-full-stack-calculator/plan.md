@@ -4,8 +4,7 @@
 
 **Input**: Feature specification from `specs/001-full-stack-calculator/spec.md`
 
-**Status**: Settled with the author in a `/grill-with-docs` round (Q38–Q45), except the one open
-item at the end of research R3.
+**Status**: Settled with the author in `/grill-with-docs` rounds (Q38–Q46).
 
 ## Summary
 

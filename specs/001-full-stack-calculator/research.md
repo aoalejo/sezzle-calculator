@@ -51,8 +51,10 @@ technical questions the plan adds; the author settled them in the plan grill (Q3
   `3.999999999999999` and `math.Pow(8, 1/3.0)` is `1.9999999999999998`, both shown as `4` and `2`
   (`math.Cbrt(64)` is exactly `4`).
 - **Rationale**: no request can make the server do unbounded work; exact where exactness is cheap.
-- **Open (Q46)**: after a root or a non-integer power, the value carries `float64` noise in its last
-  bits, so a cancellation such as `√2 × √2 − 2` leaves about `2.7 × 10^-16` instead of `0`.
+- **Known limitation (Q46)**: after a root or a non-integer power, the value carries `float64` noise
+  in its last bits, so a cancellation such as `√2 × √2 − 2` shows `0.0000000000000002734323463`
+  instead of `0`. It is documented in the README; snapping such results to zero (tracking which
+  values came from an approximate step) goes to "Next steps".
 - **Alternatives**: Newton iteration on `big.Float` for roots (more code for digits nobody sees);
   rejecting all non-integer exponents (the assignment's "exponentiation" reads as general).
 

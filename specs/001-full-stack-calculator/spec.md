@@ -159,6 +159,8 @@ send the same expressions to the service; check `2 ˣ√ -4` is rejected.
   `0.9999999999`).
 - Results or intermediate results out of range: magnitude 10^100 or more, or not zero and below
   10^-100.
+- After a root or a non-integer power, a cancellation can leave tiny noise (`√2 × √2 − 2` shows
+  `0.0000000000000002734323463`); this is a documented limitation.
 - Powers whose exact computation would be huge (`0.5 ^ 2000000000`, `1.0000000001 ^ 999999999`) are
   rejected or approximated before any expensive work.
 - `=` pressed on a lone number (`5 =` returns `5`) or on an incomplete expression.
@@ -270,7 +272,8 @@ codes and the examples go to the plan.
 
 - **FR-018**: The README MUST include setup, how to run each part, API examples with `curl`, how the
   assignment's operation names map to keys and operations, design decisions and assumptions
-  (linking `docs/DECISIONS.md` and the ADRs), a coverage summary and a link to the prompt log.
+  (linking `docs/DECISIONS.md` and the ADRs), known limitations, a coverage summary and a link to
+  the prompt log.
 - **FR-019**: Both layers MUST have unit tests covering every operation and every listed edge case,
   with a coverage report for each layer.
 
