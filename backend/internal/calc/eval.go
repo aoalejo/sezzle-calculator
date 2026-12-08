@@ -68,8 +68,22 @@ func apply(op Op, a, b *big.Rat) (*big.Rat, bool, error) {
 	default:
 		return nil, false, fmt.Errorf("calc: unknown operation %q", op)
 	}
-	if !InRange(r) {
+	if r.Num().BitLen()+r.Denom().BitLen() > maxExactBits {
+		r, approx = approximate(r), true
+	}
+	if !inRange(r) {
 		return nil, false, outOfRange(op)
 	}
 	return r, approx, nil
+}
+
+// approxBits is the precision kept once a value outgrows maxExactBits: about 77
+// significant digits, far more than the 10 shown, and cheap to operate on.
+const approxBits = 256
+
+// approximate rounds x to approxBits of binary precision. Without it, a chain of
+// exact operations inside one request could grow its operands without bound.
+func approximate(x *big.Rat) *big.Rat {
+	r, _ := new(big.Float).SetPrec(approxBits).SetRat(x).Rat(nil)
+	return r
 }

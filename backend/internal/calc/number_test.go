@@ -57,7 +57,7 @@ func TestParseNumber(t *testing.T) {
 	}
 }
 
-func TestInRange(t *testing.T) {
+func TestRangeCheck(t *testing.T) {
 	tests := []struct {
 		name string
 		x    *big.Rat
@@ -73,8 +73,8 @@ func TestInRange(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := InRange(tt.x); got != tt.want {
-				t.Errorf("InRange(%s) = %v, want %v", tt.x.RatString(), got, tt.want)
+			if got := inRange(tt.x); got != tt.want {
+				t.Errorf("inRange(%s) = %v, want %v", tt.x.RatString(), got, tt.want)
 			}
 		})
 	}

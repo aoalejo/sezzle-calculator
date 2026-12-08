@@ -43,6 +43,13 @@
   font-weight: 600;
 }
 
+/* Messages are words, not digits: wrap them at a smaller size instead of scrolling. */
+.display-result.display-message {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+}
+
 .keypad {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -65,7 +72,7 @@
   cursor: pointer;
 }
 
-.keypad button[aria-label='zero'] {
+.keypad button.keypad-zero {
   grid-column: span 2;
 }
 

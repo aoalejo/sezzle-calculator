@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalcOutcome, Op } from '../api/types'
-import { HINT_INCOMPLETE, HINT_TOO_LONG, MAX_OPERATORS, reduce } from './keypad'
+import { HINT_INCOMPLETE, MAX_OPERATORS, reduce } from './keypad'
+import { toExpression } from './toExpression'
 import { initialState, type Action, type Digit, type Key, type KeypadState, type Token } from './tokens'
 
 const press = (key: Key): Action => ({ type: 'key', key })
@@ -59,7 +60,7 @@ const equalsRows: Row[] = [
   { name: 'equals after an operator asks for the rest', start: { tokens: [num('1'), oper('add')] }, action: press(equals), expected: { hint: HINT_INCOMPLETE } },
   { name: 'equals on a lone minus asks for the rest', start: { tokens: [num('-')] }, action: press(equals), expected: { hint: HINT_INCOMPLETE } },
   { name: 'equals on a complete expression sends it', start: { tokens: expressionTokens }, action: press(equals), expected: { phase: 'pending', requestId: 1 } },
-  { name: 'equals clears an earlier hint when it sends', start: { tokens: [num('1')], hint: HINT_TOO_LONG, requestId: 2 }, action: press(equals), expected: { phase: 'pending', hint: null, requestId: 3 } },
+  { name: 'equals clears an earlier hint when it sends', start: { tokens: [num('1')], hint: 'Expression too long', requestId: 2 }, action: press(equals), expected: { phase: 'pending', hint: null, requestId: 3 } },
   { name: 'equals sends a frozen result alone', start: { tokens: [num('3', true)] }, action: press(equals), expected: { phase: 'pending', requestId: 1 } },
 ]
 
@@ -88,7 +89,7 @@ const resultRows: Row[] = [
   { name: 'result: an operator continues from the frozen result', start: resultStart, action: press(operator('add')), expected: { phase: 'editing', tokens: [num('3', true), oper('add')], result: null } },
   { name: 'result: subtract is an operator, not a sign', start: resultStart, action: press(operator('subtract')), expected: { phase: 'editing', tokens: [num('3', true), oper('subtract')], result: null } },
   { name: 'result: sign negates the frozen result', start: resultStart, action: press(sign), expected: { phase: 'editing', tokens: [num('-3', true)], result: null } },
-  { name: 'result: sqrt starts a new expression with sqrt', start: resultStart, action: press(sqrt), expected: { phase: 'editing', tokens: [root], result: null } },
+  { name: 'result: sqrt wraps the frozen result', start: resultStart, action: press(sqrt), expected: { phase: 'editing', tokens: [root, num('3', true)], result: null } },
   { name: 'result: a new operator continues from the frozen result', start: resultStart, action: press(operator('power')), expected: { phase: 'editing', tokens: [num('3', true), oper('power')], result: null } },
   { name: 'result: backspace is ignored', start: resultStart, action: press(backspace), expected: {} },
   { name: 'result: equals is ignored', start: resultStart, action: press(equals), expected: {} },
@@ -157,7 +158,7 @@ const editingRows: Row[] = [
   { name: 'add replaces subtract after a number', start: { tokens: [num('1'), oper('subtract')] }, action: press(operator('add')), expected: { tokens: [num('1'), oper('add')] } },
   { name: 'operator is pushed after a frozen number', start: { tokens: [num('3', true)] }, action: press(operator('divide')), expected: { tokens: [num('3', true), oper('divide')] } },
   { name: 'operator is pushed while below the cap', start: { tokens: withOperators(MAX_OPERATORS - 1) }, action: press(operator('add')), expected: { tokens: [...withOperators(MAX_OPERATORS - 1), oper('add')] } },
-  { name: 'operator after 32 operators is ignored with a hint', start: { tokens: withOperators(MAX_OPERATORS) }, action: press(operator('add')), expected: { hint: HINT_TOO_LONG } },
+  { name: 'operator after 32 operators is ignored with a hint', start: { tokens: withOperators(MAX_OPERATORS) }, action: press(operator('add')), expected: { hint: 'Expression too long' } },
   { name: 'operator replaces an operator even at the cap', start: { tokens: withOperators(MAX_OPERATORS).slice(0, -1) }, action: press(operator('divide')), expected: { tokens: [...withOperators(MAX_OPERATORS).slice(0, -2), oper('divide')] } },
 
   // backspace
@@ -176,12 +177,21 @@ const editingRows: Row[] = [
   { name: 'sqrt on an empty expression is pushed', start: {}, action: press(sqrt), expected: { tokens: [root] } },
   { name: 'sqrt after an operator is pushed', start: { tokens: [num('2'), oper('multiply')] }, action: press(sqrt), expected: { tokens: [num('2'), oper('multiply'), root] } },
   { name: 'sqrt after sqrt is pushed', start: { tokens: [root] }, action: press(sqrt), expected: { tokens: [root, root] } },
-  { name: 'sqrt after a number is ignored', start: { tokens: [num('2')] }, action: press(sqrt), expected: {} },
+  { name: 'sqrt after a number wraps it', start: { tokens: [num('16')] }, action: press(sqrt), expected: { tokens: [root, num('16')] } },
+  { name: 'sqrt wraps only the last number', start: { tokens: [num('2'), oper('add'), num('16')] }, action: press(sqrt), expected: { tokens: [num('2'), oper('add'), root, num('16')] } },
+  { name: 'sqrt after a prefixed number nests', start: { tokens: [root, num('16')] }, action: press(sqrt), expected: { tokens: [root, root, num('16')] } },
+  { name: 'sqrt wraps a negative number', start: { tokens: [num('-4')] }, action: press(sqrt), expected: { tokens: [root, num('-4')] } },
+  { name: 'a digit after the wrap extends the number', start: { tokens: [root, num('16')] }, action: press(digit('5')), expected: { tokens: [root, num('165')] } },
+  { name: 'backspace after the wrap trims the number', start: { tokens: [root, num('16')] }, action: press(backspace), expected: { tokens: [root, num('1')] } },
+  { name: 'backspace on the last digit after the wrap leaves the sqrt', start: { tokens: [root, num('1')] }, action: press(backspace), expected: { tokens: [root] } },
+  { name: 'backspace after a wrapped frozen number leaves the sqrt', start: { tokens: [root, num('3', true)] }, action: press(backspace), expected: { tokens: [root] } },
+  { name: 'sqrt after a number at the cap hints', start: { tokens: [...Array.from({ length: MAX_OPERATORS }, () => root), num('4')] }, action: press(sqrt), expected: { hint: 'Expression too long' } },
+  { name: 'sqrt after a number one below the cap wraps', start: { tokens: [...Array.from({ length: MAX_OPERATORS - 1 }, () => root), num('4')] }, action: press(sqrt), expected: { tokens: [...Array.from({ length: MAX_OPERATORS }, () => root), num('4')] } },
   { name: 'sqrt after a lone minus is ignored', start: { tokens: [num('-')] }, action: press(sqrt), expected: {} },
-  { name: 'sqrt after a frozen number is ignored', start: { tokens: [num('2', true)] }, action: press(sqrt), expected: {} },
-  { name: 'sqrt counts toward the cap and hints at the 33rd', start: { tokens: Array.from({ length: MAX_OPERATORS }, () => root) }, action: press(sqrt), expected: { hint: HINT_TOO_LONG } },
-  { name: 'sqrt and operators share the cap', start: { tokens: [num('1'), oper('add'), ...Array.from({ length: MAX_OPERATORS - 1 }, () => root)] }, action: press(sqrt), expected: { hint: HINT_TOO_LONG } },
-  { name: 'an operator counts sqrt tokens toward the cap', start: { tokens: [...Array.from({ length: MAX_OPERATORS }, () => root), num('4')] }, action: press(operator('add')), expected: { hint: HINT_TOO_LONG } },
+  { name: 'sqrt after a frozen number wraps it', start: { tokens: [num('2', true)] }, action: press(sqrt), expected: { tokens: [root, num('2', true)] } },
+  { name: 'sqrt counts toward the cap and hints at the 33rd', start: { tokens: Array.from({ length: MAX_OPERATORS }, () => root) }, action: press(sqrt), expected: { hint: 'Expression too long' } },
+  { name: 'sqrt and operators share the cap', start: { tokens: [num('1'), oper('add'), ...Array.from({ length: MAX_OPERATORS - 1 }, () => root)] }, action: press(sqrt), expected: { hint: 'Expression too long' } },
+  { name: 'an operator counts sqrt tokens toward the cap', start: { tokens: [...Array.from({ length: MAX_OPERATORS }, () => root), num('4')] }, action: press(operator('add')), expected: { hint: 'Expression too long' } },
   { name: 'sqrt is pushed one below the cap', start: { tokens: Array.from({ length: MAX_OPERATORS - 1 }, () => root) }, action: press(sqrt), expected: { tokens: Array.from({ length: MAX_OPERATORS }, () => root) } },
   { name: 'subtract after sqrt starts a negative number', start: { tokens: [root] }, action: press(operator('subtract')), expected: { tokens: [root, num('-')] } },
   { name: 'add after sqrt is ignored', start: { tokens: [root] }, action: press(operator('add')), expected: {} },
@@ -203,9 +213,9 @@ const editingRows: Row[] = [
   { name: 'root after a lone minus is ignored', start: { tokens: [num('-')] }, action: press(operator('root')), expected: {} },
 
   // clear and hints
-  { name: 'clear returns to the initial state and bumps requestId', start: { tokens: [num('12'), oper('add')], hint: HINT_TOO_LONG, requestId: 4 }, action: press(clear), expected: { tokens: [], hint: null, requestId: 5 } },
-  { name: 'an accepted key clears the hint', start: { tokens: [num('1')], hint: HINT_TOO_LONG }, action: press(digit('2')), expected: { tokens: [num('12')], hint: null } },
-  { name: 'an ignored key keeps the hint', start: { tokens: [num('3', true)], hint: HINT_TOO_LONG }, action: press(digit('4')), expected: {} },
+  { name: 'clear returns to the initial state and bumps requestId', start: { tokens: [num('12'), oper('add')], hint: 'Expression too long', requestId: 4 }, action: press(clear), expected: { tokens: [], hint: null, requestId: 5 } },
+  { name: 'an accepted key clears the hint', start: { tokens: [num('1')], hint: 'Expression too long' }, action: press(digit('2')), expected: { tokens: [num('12')], hint: null } },
+  { name: 'an ignored key keeps the hint', start: { tokens: [num('3', true)], hint: 'Expression too long' }, action: press(digit('4')), expected: {} },
 ]
 
 describe('reduce: editing keys', () => {
@@ -262,6 +272,20 @@ describe('reduce: request sequences', () => {
 })
 
 describe('reduce: editing sequences', () => {
+  it('types 1 6 √ and sends root(2, 16)', () => {
+    const typed = typeKeys([digit('1'), digit('6'), sqrt])
+    const sent = reduce(typed, press(equals))
+
+    expect(typed.tokens).toEqual([root, num('16')])
+    expect(sent.phase).toBe('pending')
+    expect(toExpression(sent.tokens)).toEqual({
+      kind: 'op',
+      op: 'root',
+      a: { kind: 'number', digits: '2' },
+      b: { kind: 'number', digits: '16' },
+    })
+  })
+
   it('types 3 × − 2 as multiply by -2', () => {
     const state = typeKeys([digit('3'), operator('multiply'), operator('subtract'), digit('2')])
 
@@ -290,7 +314,7 @@ describe('reduce: editing sequences', () => {
 
     expect(at32.tokens.filter((token) => token.kind === 'operator')).toHaveLength(MAX_OPERATORS)
     expect(at33.tokens).toEqual(at32.tokens)
-    expect(at33.hint).toBe(HINT_TOO_LONG)
-    expect(HINT_INCOMPLETE).not.toBe(HINT_TOO_LONG)
+    expect(at33.hint).toBe('Expression too long')
+    expect(HINT_INCOMPLETE).not.toBe('Expression too long')
   })
 })

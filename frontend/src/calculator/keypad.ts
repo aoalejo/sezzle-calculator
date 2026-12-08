@@ -8,11 +8,11 @@ import {
   type NumberToken,
   type Token,
 } from './tokens'
+import { EXPRESSION_TOO_LONG } from './messages'
 
-export const MAX_DIGITS = 10
+const MAX_DIGITS = 10
 export const MAX_OPERATORS = 32
 export const HINT_INCOMPLETE = 'Complete the expression'
-export const HINT_TOO_LONG = 'Expression too long'
 
 /** Applies one input to the calculator and returns the next state. The input is never changed. */
 export function reduce(state: KeypadState, action: Action): KeypadState {
@@ -43,7 +43,7 @@ function pressResult(state: KeypadState, result: string, key: Key): KeypadState 
     case 'operator':
       return continueWith(state, [numberToken(result, true), { kind: 'operator', op: key.op }])
     case 'sqrt':
-      return continueWith(state, [{ kind: 'sqrt' }])
+      return continueWith(state, [{ kind: 'sqrt' }, numberToken(result, true)])
     case 'sign':
       return continueWith(state, [numberToken(toggleLeadingMinus(result), true)])
     case 'clear':
@@ -120,7 +120,7 @@ function pressOperator(state: KeypadState, op: Op): KeypadState {
   const last = lastToken(tokens)
   if (isLoneMinus(last)) return state
   if (last?.kind === 'number') {
-    if (countOperators(tokens) >= MAX_OPERATORS) return withHint(state, HINT_TOO_LONG)
+    if (countOperators(tokens) >= MAX_OPERATORS) return withHint(state, EXPRESSION_TOO_LONG)
     return withTokens(state, [...tokens, { kind: 'operator', op }])
   }
   if (op === 'subtract') return withTokens(state, [...tokens, numberToken('-')])
@@ -130,8 +130,10 @@ function pressOperator(state: KeypadState, op: Op): KeypadState {
 
 function pressSqrt(state: KeypadState): KeypadState {
   const { tokens } = state
-  if (lastToken(tokens)?.kind === 'number') return state
-  if (countOperators(tokens) >= MAX_OPERATORS) return withHint(state, HINT_TOO_LONG)
+  const last = lastToken(tokens)
+  if (isLoneMinus(last)) return state
+  if (countOperators(tokens) >= MAX_OPERATORS) return withHint(state, EXPRESSION_TOO_LONG)
+  if (last?.kind === 'number') return withTokens(state, [...tokens.slice(0, -1), { kind: 'sqrt' }, last])
   return withTokens(state, [...tokens, { kind: 'sqrt' }])
 }
 

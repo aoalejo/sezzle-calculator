@@ -56,7 +56,12 @@ export function Display(props: {
       <div className="display-expression" role="group" aria-label="expression" ref={expressionRef}>
         {expression}
       </div>
-      <div className="display-result" role="status" aria-live="polite" ref={statusRef}>
+      <div
+        className={message ? 'display-result display-message' : 'display-result'}
+        role="status"
+        aria-live="polite"
+        ref={statusRef}
+      >
         {pending ? (
           <>
             <Spinner />

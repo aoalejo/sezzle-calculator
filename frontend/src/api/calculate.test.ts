@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { calculate, TIMEOUT_MS } from './calculate'
 import { serialize } from './serialize'
 import type { Expression } from './types'
+import { hangingFetch, jsonResponse } from '../test/fetch'
 
 const num = (digits: string): Expression => ({ kind: 'number', digits })
 const sum: Expression = {
@@ -11,31 +12,14 @@ const sum: Expression = {
   b: { kind: 'op', op: 'multiply', a: num('2'), b: num('5') },
 }
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  })
-
 const stubFetchResponse = (response: Response) => {
   const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(response))
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
 
-/** A fetch that only settles when its signal aborts, like a request to a server that never answers. */
 const stubHangingFetch = () => {
-  const fetchMock = vi.fn(
-    (_url: string, init: RequestInit) =>
-      new Promise<Response>((_resolve, reject) => {
-        const abortError = () => new DOMException('The operation was aborted.', 'AbortError')
-        if (init.signal?.aborted) {
-          reject(abortError())
-          return
-        }
-        init.signal?.addEventListener('abort', () => reject(abortError()))
-      }),
-  )
+  const fetchMock = vi.fn(hangingFetch)
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -51,28 +35,28 @@ describe('calculate', () => {
   })
 
   it('returns the result of a 200 response', async () => {
-    stubFetchResponse(json(200, { result: '11' }))
+    stubFetchResponse(jsonResponse({ result: '11' }))
     await expect(calculate(sum)).resolves.toEqual({ kind: 'ok', result: '11' })
   })
 
   it('keeps a long decimal result as text', async () => {
-    stubFetchResponse(json(200, { result: '0.3333333333' }))
+    stubFetchResponse(jsonResponse({ result: '0.3333333333' }))
     await expect(calculate(num('1'))).resolves.toEqual({ kind: 'ok', result: '0.3333333333' })
   })
 
   it('treats a malformed result as unavailable', async () => {
-    stubFetchResponse(json(200, { result: '1e5' }))
+    stubFetchResponse(jsonResponse({ result: '1e5' }))
     await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
   })
 
   it('treats a 200 without a string result as unavailable', async () => {
-    stubFetchResponse(json(200, { result: 11 }))
+    stubFetchResponse(jsonResponse({ result: 11 }))
     await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
   })
 
   it('returns the service error of a 422', async () => {
     stubFetchResponse(
-      json(422, { error: { code: 'DIVISION_BY_ZERO', message: 'divide: division by zero' } }),
+      jsonResponse({ error: { code: 'DIVISION_BY_ZERO', message: 'divide: division by zero' } }, 422),
     )
     await expect(calculate(sum)).resolves.toEqual({
       kind: 'error',
@@ -83,7 +67,7 @@ describe('calculate', () => {
 
   it('returns the service error of a 400', async () => {
     stubFetchResponse(
-      json(400, { error: { code: 'INVALID_EXPRESSION', message: 'a must be a number' } }),
+      jsonResponse({ error: { code: 'INVALID_EXPRESSION', message: 'a must be a number' } }, 400),
     )
     await expect(calculate(sum)).resolves.toEqual({
       kind: 'error',
@@ -93,7 +77,7 @@ describe('calculate', () => {
   })
 
   it('returns the service error of a JSON 500', async () => {
-    stubFetchResponse(json(500, { error: { code: 'INTERNAL_ERROR', message: 'internal error' } }))
+    stubFetchResponse(jsonResponse({ error: { code: 'INTERNAL_ERROR', message: 'internal error' } }, 500))
     await expect(calculate(sum)).resolves.toEqual({
       kind: 'error',
       code: 'INTERNAL_ERROR',
@@ -117,7 +101,7 @@ describe('calculate', () => {
   })
 
   it('treats a JSON error with the wrong shape as unavailable', async () => {
-    stubFetchResponse(json(500, { error: 'boom' }))
+    stubFetchResponse(jsonResponse({ error: 'boom' }, 500))
     await expect(calculate(sum)).resolves.toEqual({ kind: 'unavailable' })
   })
 
@@ -176,14 +160,14 @@ describe('calculate', () => {
   })
 
   it('treats an expression with invalid digits as unavailable without calling fetch', async () => {
-    const fetchMock = stubFetchResponse(json(200, { result: '11' }))
+    const fetchMock = stubFetchResponse(jsonResponse({ result: '11' }))
     const invalid: Expression = { kind: 'op', op: 'add', a: num('1e5'), b: num('2') }
     await expect(calculate(invalid)).resolves.toEqual({ kind: 'unavailable' })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('clears its timer after a completed request', async () => {
-    stubFetchResponse(json(200, { result: '11' }))
+    stubFetchResponse(jsonResponse({ result: '11' }))
     await calculate(sum)
     expect(vi.getTimerCount()).toBe(0)
   })
@@ -212,7 +196,7 @@ describe('calculate', () => {
   })
 
   it('sends a POST with the JSON header and the serialized body', async () => {
-    const fetchMock = stubFetchResponse(json(200, { result: '11' }))
+    const fetchMock = stubFetchResponse(jsonResponse({ result: '11' }))
     await calculate(sum)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0]
