@@ -38,6 +38,20 @@ afterEach(() => {
 })
 
 describe('Calculator from the user side', () => {
+  it('keeps 0 on the result line while typing and after starting a new expression', async () => {
+    fetchMock.mockResolvedValueOnce(json({ result: '3' }))
+    const user = userEvent.setup()
+    render(<Calculator />)
+
+    await press(user, 'one', 'add')
+    expect(screen.getByRole('group', { name: 'expression' })).toHaveTextContent('1 +')
+    expect(screen.getByRole('status').textContent).toBe('0')
+    await press(user, 'two', 'equals')
+    await expectStatus('3')
+    await press(user, 'seven')
+    expect(screen.getByRole('status').textContent).toBe('0')
+  })
+
   it('evaluates 1 + 2 × 5 with multiplication first', async () => {
     fetchMock.mockResolvedValueOnce(json({ result: '11' }))
     const user = userEvent.setup()
