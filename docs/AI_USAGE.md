@@ -49,6 +49,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | [#15](https://github.com/aoalejo/sezzle-calculator/pull/15) | P4 backend: power, root, percentage with bounded work | Sonnet (approve with nits; long perfect squares made exact) and Alejo (merged 05:35) |
 | [#16](https://github.com/aoalejo/sezzle-calculator/pull/16) | Docs: README, coverage report, contracts, process records | Sonnet (no blocking findings; stale P3/P4 scope lines and PR references fixed) and Alejo (merged 05:48, before the last doc commits) |
 | [#21](https://github.com/aoalejo/sezzle-calculator/pull/21) | Docs follow-up: the commits pushed to the docs branch after #16 was merged (final reviews, Q51–Q53, preview, briefs 40–49, prompts 35–40) | Alejo |
+| [#22](https://github.com/aoalejo/sezzle-calculator/pull/22) | Docs: coverage report regenerated on the final `main`, last prompt | Alejo |
 | [#17](https://github.com/aoalejo/sezzle-calculator/pull/17) | Backend: bounded exact values, graceful shutdown, pruning | Sonnet (approve with nits; 8 s shutdown under Docker's 10 s, test cleanup); the bounded-values fix from the staff review and Alejo |
 | [#18](https://github.com/aoalejo/sezzle-calculator/pull/18) | Frontend: `√` after a number, digit keys named by their digit, shared test helpers | Sonnet (approve with nits) and Alejo |
 | [#19](https://github.com/aoalejo/sezzle-calculator/pull/19) | Frontend: error messages wrap instead of being cut off | Sonnet (approve) and Alejo |
