@@ -30,11 +30,16 @@
 
 .display-expression {
   font-size: 0.95rem;
+  line-height: 1.5;
+  min-height: 1.5em;
   opacity: 0.7;
 }
 
 .display-result {
   font-size: 2rem;
+  line-height: 1.25;
+  /* Keeps the line, and the keypad below it, in place while it is empty. */
+  min-height: 1.25em;
   font-weight: 600;
 }
 
@@ -77,4 +82,19 @@
   .keypad button {
     background-color: #3a3a40;
   }
+}
+
+.spinner {
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
