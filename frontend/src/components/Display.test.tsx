@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { render, screen } from '@testing-library/react'
 import type { Token } from '../calculator/tokens'
 import { Display } from './Display'
 
@@ -7,8 +7,6 @@ const num = (text: string): Token => ({ kind: 'number', text, frozen: false })
 const op = (opName: Extract<Token, { kind: 'operator' }>['op']): Token => ({ kind: 'operator', op: opName })
 
 describe('Display', () => {
-  afterEach(cleanup)
-
   it('shows the expression with every operator symbol', () => {
     const tokens: Token[] = [
       num('1'),

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Key } from '../calculator/tokens'
 import { Keypad } from './Keypad'
@@ -27,8 +27,6 @@ const keys: { name: string; key: Key }[] = [
 ]
 
 describe('Keypad', () => {
-  afterEach(cleanup)
-
   it('renders every key with its accessible name', () => {
     render(<Keypad onKey={() => {}} pending={false} />)
 
