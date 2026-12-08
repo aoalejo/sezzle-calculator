@@ -43,7 +43,7 @@ function pressResult(state: KeypadState, result: string, key: Key): KeypadState 
     case 'operator':
       return continueWith(state, [numberToken(result, true), { kind: 'operator', op: key.op }])
     case 'sqrt':
-      return continueWith(state, [{ kind: 'sqrt' }])
+      return continueWith(state, [{ kind: 'sqrt' }, numberToken(result, true)])
     case 'sign':
       return continueWith(state, [numberToken(toggleLeadingMinus(result), true)])
     case 'clear':
@@ -130,8 +130,10 @@ function pressOperator(state: KeypadState, op: Op): KeypadState {
 
 function pressSqrt(state: KeypadState): KeypadState {
   const { tokens } = state
-  if (lastToken(tokens)?.kind === 'number') return state
+  const last = lastToken(tokens)
+  if (isLoneMinus(last)) return state
   if (countOperators(tokens) >= MAX_OPERATORS) return withHint(state, EXPRESSION_TOO_LONG)
+  if (last?.kind === 'number') return withTokens(state, [...tokens.slice(0, -1), { kind: 'sqrt' }, last])
   return withTokens(state, [...tokens, { kind: 'sqrt' }])
 }
 
