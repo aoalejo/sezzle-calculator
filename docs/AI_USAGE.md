@@ -51,6 +51,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | [#17](https://github.com/aoalejo/sezzle-calculator/pull/17) | Backend: bounded exact values, graceful shutdown, pruning | Sonnet (approve with nits; 8 s shutdown under Docker's 10 s, test cleanup); the bounded-values fix from the staff review and Alejo |
 | [#18](https://github.com/aoalejo/sezzle-calculator/pull/18) | Frontend: `√` after a number, digit keys named by their digit, shared test helpers | Sonnet (approve with nits) and Alejo |
 | [#19](https://github.com/aoalejo/sezzle-calculator/pull/19) | Frontend: error messages wrap instead of being cut off | Sonnet (approve) and Alejo |
+| [#20](https://github.com/aoalejo/sezzle-calculator/pull/20) | Frontend: preview 3 s after the last key, spinner while typing | Sonnet and Alejo |
 
 ## What I verified by hand
 

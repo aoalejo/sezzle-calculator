@@ -75,3 +75,9 @@ Format: **context → decision → rejected alternative (and why)**. One entry p
 - **Decision (author, Q52):** `√` pressed after a number applies to that number (`1 6 √` → `√16`); after a result it applies to the result. Before, it was ignored and `1 6 √ =` showed `16`.
 - **Decision (author, Q53):** `− 2 ^ 2` is `4`: the `−` that starts a number is part of the typed number, as the display shows. Documented in the keypad contract rather than changing the grammar.
 - **Rejected:** a hint ("Press √ before the number"); parsing `−` as negating the whole power.
+
+## Keypad: preview after a pause
+
+- **Decision (author):** while the user types, the result line shows the braille spinner instead of `0`, and 3 s after the last key the app previews the current expression's result there.
+- **Detail (agent's proposal, kept):** the preview does not end the expression the way `=` does, so a pause never changes precedence (`2 + 3`, pause, `× 4` is still `2 + 3 × 4`); any key clears it and cancels a preview request in flight.
+- **Rejected:** showing `0` until `=` (looked like the input was not registered); auto-pressing `=` after the pause (would continue from the result and change precedence).

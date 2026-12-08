@@ -32,7 +32,9 @@ cd frontend && npm install && npm run dev
 Tap the keys or type on the keyboard: digits, `.`, `+ - * /` (`x` also multiplies), `^`, `%`,
 Enter or `=`, Backspace, Escape to clear. `−` with no number open starts a negative number
 (`3 × − 2 = -6`); `±` toggles the sign of the number being typed. After a result, an operator
-continues from it. While a request is pending a braille spinner runs and only `C` works (it cancels).
+continues from it. While you type, a braille spinner runs on the result line; 3 s after your last key the
+app previews the result there (you can keep typing; `=` finishes the expression). While an `=` request
+is pending only `C` works (it cancels).
 
 | Assignment operation | Key | API `op` |
 |---|---|---|
@@ -141,8 +143,6 @@ frontend 284 tests, 100 % lines and 97.4 % branches. Full report: [`docs/COVERAG
 - Snapping float noise after roots to zero.
 - Accessibility polish: `role="alert"` for errors and a live region for the expression, without
   making screen readers announce the same text twice.
-- Evaluating automatically a few seconds after the user stops typing, with the spinner, so the
-  result line never sits at `0`.
 - Exact cube and higher roots of large perfect powers (today only square roots are exact for them),
   an operation name on the out-of-range error from the final rounding, and a JSON 404 for unknown
   non-API paths when the UI is served from Go.
@@ -167,7 +167,9 @@ Built with Claude Code using spec-driven development (GitHub Spec Kit): spec →
 implementation, with every design decision put to the author in `/grill-with-docs` rounds and four
 adversarial reviews (two of the spec, two of the plan) before any code. Implementation ran in
 parallel tracks: Haiku and Sonnet agents in separate git worktrees, one PR per track, each reviewed
-by a Sonnet agent and, for the API contract, errors and numbers, by the author.
+by a Sonnet agent and, for the API contract, errors and numbers, by the author. Before submission,
+two Opus agents reviewed the whole code, one against the assignment and one as a staff engineer;
+their findings (a CPU-heavy request, error messages cut off in the browser) were fixed.
 
 - Every prompt, verbatim: [`PROMPTS.md`](PROMPTS.md)
 - Every brief given to a subagent: [`docs/AGENT_BRIEFS.md`](docs/AGENT_BRIEFS.md)
