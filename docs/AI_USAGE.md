@@ -22,7 +22,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 | Plan | 2026-12-08 03:53 | 2026-12-08 04:04 | `/speckit-plan`: plan, research, data model, HTTP and keypad contracts, quickstart; two grill rounds (Q38–Q46) |
 | Tasks and plan review | 2026-12-08 04:05 | 2026-12-08 04:27 | `/speckit-tasks` plus two adversarial plan reviews in parallel; one grill round (Q47–Q50) cut P3 and P4; tasks rewritten as 41 tasks in 12 PRs over parallel backend and frontend tracks |
 | Analyze | 2026-12-08 04:28 | 2026-12-08 04:31 | `/speckit-analyze`: no critical issues; four findings fixed (a US2 scenario and an edge case contradicting Q49, an underspecified 501 stub, a drifted Result definition) |
-| Implementation | 2026-12-08 04:35 | | Wave 0 (foundation): 2 Haiku agents in parallel, merged 04:43. Wave 1 started 04:45: 7 Haiku agents in parallel, one per track |
+| Implementation | 2026-12-08 04:35 | | Wave 0 (foundation): 2 Haiku agents in parallel, merged 04:43. Wave 1 started 04:45: 7 Haiku agents in parallel, one per track; 7 Sonnet reviews and 5 Haiku fix agents in parallel; PRs #3–#9 merged 04:59–05:02. Wave 2 started 05:04: 2 Haiku agents in parallel |
 | Docs and submission | | | |
 
 ## Who reviewed each PR
@@ -31,6 +31,13 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 |---|---|---|
 | [#1](https://github.com/aoalejo/sezzle-calculator/pull/1) | Spec, plan, tasks, governance docs | Alejo (merged 2026-12-08 04:34) |
 | [#2](https://github.com/aoalejo/sezzle-calculator/pull/2) | Foundation: shared Go and TS types, error catalog, CI (wave 0, two Haiku agents) | Sonnet (approve with nits; three should-fix applied) and Alejo (merged 2026-12-08 04:43) |
+| [#3](https://github.com/aoalejo/sezzle-calculator/pull/3) | ui-shell: Display and Keypad | Sonnet (approve with nits; fixes by a Haiku agent) and Alejo (merged 05:02) |
+| [#4](https://github.com/aoalejo/sezzle-calculator/pull/4) | api-calc: exact evaluation and formatting | Sonnet (approve with nits; test gaps filled by a Haiku agent) and Alejo (merged 05:01) |
+| [#5](https://github.com/aoalejo/sezzle-calculator/pull/5) | api-skeleton: router, recover middleware, server | Sonnet (request changes: HTML redirects on unclean paths; fixed by the main session) and Alejo (merged 05:01) |
+| [#6](https://github.com/aoalejo/sezzle-calculator/pull/6) | api-decoder: strict reading and decoding | Sonnet (approve with nits; fixes by a Haiku agent) and Alejo (merged 05:00) |
+| [#7](https://github.com/aoalejo/sezzle-calculator/pull/7) | ui-client: serializer and API client | Sonnet (approve with nits; fixes by a Haiku agent) and Alejo (merged 05:00) |
+| [#8](https://github.com/aoalejo/sezzle-calculator/pull/8) | ui-expression: tree builder and messages | Sonnet (raised a trailing-point concern already handled by the serializer; documented) and Alejo (merged 04:59) |
+| [#9](https://github.com/aoalejo/sezzle-calculator/pull/9) | ui-keypad: keypad reducer | Sonnet (approve with nits; a contract deviation on `±` fixed by a Haiku agent) and Alejo (merged 04:59) |
 
 ## What I verified by hand
 
