@@ -2,11 +2,11 @@
 
 React + TypeScript frontend and Go REST backend for basic and advanced arithmetic.
 
-> 🚧 Work in progress. Sections below are completed when the assessment is finished.
+> Work in progress: the sections below are completed as the work lands.
 
 ## Setup
 
-Requirements: Go 1.27+, Node 22+.
+Requirements: Go 1.22+, Node 22+.
 
 ```bash
 # Backend (port 8080)
