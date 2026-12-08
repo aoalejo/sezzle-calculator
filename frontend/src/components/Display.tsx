@@ -7,6 +7,20 @@ const symbols: Record<Op, string> = {
   subtract: '−',
   multiply: '×',
   divide: '÷',
+  power: '^',
+  root: 'ˣ√',
+  percentage: '% of',
+}
+
+function symbolOf(token: Token): string {
+  switch (token.kind) {
+    case 'number':
+      return token.text
+    case 'operator':
+      return symbols[token.op]
+    case 'sqrt':
+      return '√'
+  }
 }
 
 export function Display(props: {
@@ -16,9 +30,7 @@ export function Display(props: {
   pending: boolean
 }) {
   const { tokens, result, message, pending } = props
-  const expression = tokens
-    .map((token) => (token.kind === 'number' ? token.text : symbols[token.op]))
-    .join(' ')
+  const expression = tokens.map((token, i) => symbolOf(token) + (token.kind === 'sqrt' || i === tokens.length - 1 ? '' : ' ')).join('')
   const status = pending ? 'Calculating…' : (message ?? result ?? '')
   const expressionRef = useRef<HTMLDivElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)

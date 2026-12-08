@@ -4,6 +4,12 @@ type KeySpec = { label: string; name: string; key: Key }
 
 const rows: KeySpec[][] = [
   [
+    { label: '√', name: 'square root', key: { type: 'sqrt' } },
+    { label: 'ˣ√', name: 'root', key: { type: 'operator', op: 'root' } },
+    { label: '^', name: 'power', key: { type: 'operator', op: 'power' } },
+    { label: '% of', name: 'percent of', key: { type: 'operator', op: 'percentage' } },
+  ],
+  [
     { label: 'C', name: 'clear', key: { type: 'clear' } },
     { label: '⌫', name: 'backspace', key: { type: 'backspace' } },
     { label: '±', name: 'toggle sign', key: { type: 'sign' } },
