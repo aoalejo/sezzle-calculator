@@ -53,7 +53,7 @@ Starting point: a repo template with tooling (Spec Kit, Claude Code hooks, gitle
 - I answered every grill question (Q1–Q50) and reviewed and merged every PR; I reviewed #1, #2, #4–#6, #10 and #15 for contract, errors and numbers.
 - I tested the integrated app in the browser and asked for three changes, all made: `0` on the result line until `=`, no jump when the result line empties, and a retro braille spinner while calculating.
 - The main session ran every quickstart row against the real Go server in the browser (P1, P2 and P4, keyboard and on-screen keys, 375 px) and every `curl` example in the README.
-- Not verified: building and running the Docker image (the Docker daemon was not running on this machine); `docker compose config` passes.
+- Docker: `docker compose build` from `main` (`6cb21ad`) builds a 15.8 MB image (9 min 20 s with a cold cache). Running it on port 18080: `/api/health` answers `{"status":"ok"}`, `/` serves the UI as `text/html`, `1 + 2 × 5` returns `11` and `√16` returns `4`, a `POST /` gets a JSON 405, an unknown API path a JSON 404; the process runs as `nonroot`.
 
 ## Agent mistakes caught
 
