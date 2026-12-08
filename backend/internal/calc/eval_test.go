@@ -39,7 +39,7 @@ func TestEvalValues(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := Eval(tt.expr)
+			got, _, err := Eval(tt.expr)
 			if err != nil {
 				t.Fatalf("Eval error = %v", err)
 			}
@@ -64,7 +64,7 @@ func TestEvalErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Eval(tt.expr)
+			_, _, err := Eval(tt.expr)
 			assertKind(t, err, tt.wantKind)
 			var calcErr *Error
 			if errors.As(err, &calcErr) && calcErr.Op != tt.wantOp {
@@ -76,7 +76,7 @@ func TestEvalErrors(t *testing.T) {
 
 func TestEvalDoesNotMutateOperands(t *testing.T) {
 	three := lit(t, "3")
-	if _, err := Eval(Operation{Op: Divide, A: three, B: lit(t, "2")}); err != nil {
+	if _, _, err := Eval(Operation{Op: Divide, A: three, B: lit(t, "2")}); err != nil {
 		t.Fatalf("Eval error = %v", err)
 	}
 	if got := three.(Number).Value.RatString(); got != "3" {
@@ -86,7 +86,7 @@ func TestEvalDoesNotMutateOperands(t *testing.T) {
 
 func TestEvalSameOperandTwice(t *testing.T) {
 	x := lit(t, "3")
-	got, err := Eval(Operation{Op: Add, A: x, B: x})
+	got, _, err := Eval(Operation{Op: Add, A: x, B: x})
 	if err != nil {
 		t.Fatalf("Eval error = %v", err)
 	}
@@ -112,7 +112,7 @@ func TestEvalLeftErrorWins(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Eval(tt.expr)
+			_, _, err := Eval(tt.expr)
 			assertKind(t, err, tt.wantKind)
 		})
 	}
@@ -132,7 +132,7 @@ func TestEvalProgrammingErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := Eval(tt.expr)
+			_, _, err := Eval(tt.expr)
 			if err == nil {
 				t.Fatal("Eval error = nil, want an error")
 			}
